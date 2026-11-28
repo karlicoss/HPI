@@ -15,6 +15,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, NamedTuple
 
+import koncurrent
 import pdfannots
 from more_itertools import bucket
 
@@ -111,25 +112,21 @@ def _iter_annotations(pdfs: Sequence[Path]) -> Iterator[Res[Annotation]]:
     logger.info('processing %d pdfs', len(pdfs))
 
     # todo how to print to stdout synchronously?
-    # todo global config option not to use pools? useful for debugging..
-    from concurrent.futures import ProcessPoolExecutor
-
-    from my.core.utils.concurrent import DummyExecutor
-
-    workers = None  # use 0 for debugging
-    Pool = DummyExecutor if workers == 0 else ProcessPoolExecutor
-    with Pool(workers) as pool:
-        futures = [pool.submit(get_annots, pdf) for pdf in pdfs]
-        for f, pdf in zip(futures, pdfs, strict=True):
-            try:
-                yield from f.result()
-            except Exception as e:
-                e.add_note(f'^ while processing {pdf}')
-                logger.exception(e)
+    # Extraction time varies a lot between files, so submit them all:
+    #   with a shorter read-ahead, one slow file at the head of the queue leaves the other workers idle.
+    # max(): buffersize has to be positive, even if there are no pdfs.
+    buffersize = max(len(pdfs), 1)
+    with koncurrent.map_results(get_annots, pdfs, buffersize=buffersize) as results:
+        for pdf, res in zip(pdfs, results, strict=True):
+            if isinstance(res, Exception):
+                res.add_note(f'^ while processing {pdf}')
+                logger.error(res, exc_info=res)
                 # todo add a comment that it can be ignored... or something like that
                 # TODO not sure if should attach pdf as well; it's a bit annoying to pass around?
                 # also really have to think about interaction with cachew...
-                yield e
+                yield res
+            else:
+                yield from res
 
 
 def annotations() -> Iterator[Res[Annotation]]:
