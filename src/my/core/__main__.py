@@ -103,6 +103,33 @@ def tb(e: Exception) -> None:
     sys.stderr.write(indent(tb))
 
 
+# Environment variables HPI no longer reads, as (name, message) pairs.
+# `hpi doctor` reports the ones that are set as errors and exits with status 1.
+# Each message says what the variable did, that it has no effect now, and what replaces it.
+RETIRED_ENV_VARS: Sequence[tuple[str, str]] = (
+    (
+        'HPI_CPU_POOL',
+        '''
+It set how many processes my.reddit.rexport and my.emfit.emfitexport used to parse exports in parallel.
+It has had no effect since January 2026, when rexport and emfitexport renamed their DAL argument from cpu_pool to executor.
+Use koncurrent's environment variables instead, e.g. KONCURRENT_EXECUTOR=processes KONCURRENT_WORKERS=4 in place of HPI_CPU_POOL=4.
+See https://github.com/karlicoss/HPI/issues/483
+'''.strip(),
+    ),
+)
+
+
+def retired_env_vars_ok() -> bool:
+    ok = True
+    for name, message in RETIRED_ENV_VARS:
+        if name not in os.environ:
+            continue
+        error(f'environment variable {name} is set, but HPI no longer supports it')
+        eprint(indent(message))
+        ok = False
+    return ok
+
+
 def config_create() -> None:
     from .preinit import get_mycfg_dir
 
@@ -653,10 +680,15 @@ def doctor_cmd(*, verbose: bool, list_all: bool, quick: bool, skip_conf: bool, m
     MODULE is one or more specific module names to check (e.g. my.reddit.rexport)
     Otherwise, checks all modules
     '''
+    # not part of the config check, so runs even with --skip-config-check
+    env_ok = retired_env_vars_ok()
     if not skip_conf:
         config_ok()
     # TODO check that it finds private modules too?
     modules_check(verbose=verbose, list_all=list_all, quick=quick, for_modules=list(module))
+    # exit only after the other checks, so they still get reported
+    if not env_ok:
+        sys.exit(1)
 
 
 @main.group(name='config', short_help='work with configuration')
