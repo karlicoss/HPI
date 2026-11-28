@@ -6,7 +6,7 @@ from more_itertools import ilen
 
 import my.config
 from my.core.cfg import tmp_config
-from my.pdfs import annotated_pdfs, annotations, get_annots
+from my.pdfs import _iter_annotations, annotated_pdfs, annotations, get_annots
 
 from .common import testdata
 
@@ -28,6 +28,11 @@ def test_with_error(with_config, tmp_path: Path) -> None:
     annots = list(annotations())
     [annot] = annots
     assert isinstance(annot, Exception)
+
+
+def test_no_pdfs() -> None:
+    # koncurrent's buffersize has to be positive, even when there is nothing to process
+    assert list(_iter_annotations(pdfs=[])) == []
 
 
 @pytest.fixture
