@@ -18,6 +18,7 @@ You'd be really helping me, I want to make the setup as straightforward as possi
 - [[#setting-up-modules][Setting up modules]]
   - [[#private-configuration-myconfig][private configuration (my.config)]]
   - [[#module-dependencies][module dependencies]]
+  - [[#parallel-processing][parallel processing]]
 - [[#troubleshooting][Troubleshooting]]
   - [[#common-issues][common issues]]
 - [[#usage-examples][Usage examples]]
@@ -160,6 +161,18 @@ First thing you should try is just using the module; if it works -- great! If it
 - otherwise manually install missing packages via ~pip3 install --user~
 
   Also please feel free to report if the command above didn't install some dependencies!
+
+** parallel processing
+Some modules (e.g. =my.pdfs= and =my.photos.main=) and some exporters' data access layers (e.g. =rexport= and =emfitexport=) process files in parallel, through [[https://github.com/karlicoss/koncurrent][koncurrent]].
+Unless you enable parallelism, they run serially.
+To enable it, set ~KONCURRENT_EXECUTOR~ or ~KONCURRENT_WORKERS~, e.g. ~KONCURRENT_EXECUTOR=processes hpi query my.pdfs.annotations~.
+
+- ~KONCURRENT_EXECUTOR=processes~ uses one process per CPU, and adding ~KONCURRENT_WORKERS=4~ limits it to four.
+- ~KONCURRENT_WORKERS=4~ on its own uses four threads on free-threaded Python builds (e.g. =python3.14t=), and four processes otherwise.
+- ~KONCURRENT_EXECUTOR=synchronous~ or ~KONCURRENT_WORKERS=0~ runs everything serially, which helps with debugging.
+
+The setting applies to the whole process, so it also covers HPI modules used by other tools, like [[https://github.com/karlicoss/promnesia][Promnesia]] or [[https://github.com/karlicoss/orger][Orger]].
+See [[https://github.com/karlicoss/koncurrent#app-side][koncurrent's README]] for the details.
 
 
 * Troubleshooting
