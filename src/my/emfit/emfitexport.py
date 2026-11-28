@@ -11,7 +11,6 @@ REQUIRES = [
 ]
 
 import dataclasses
-import inspect
 from abc import ABC, abstractmethod
 from collections.abc import Generator, Iterable, Sequence
 from contextlib import contextmanager
@@ -85,18 +84,7 @@ def datas() -> Iterable[Res[Emfit]]:
     emfit_tz = cfg.timezone
     export_path = Path(cfg.export_path).expanduser()
 
-    ## backwards compatibility (old DAL didn't have cpu_pool argument)
-    cpu_pool_arg = 'cpu_pool'
-    pass_cpu_pool = cpu_pool_arg in inspect.signature(dal.DAL).parameters
-    if pass_cpu_pool:
-        from my.core._cpu_pool import get_cpu_pool
-
-        kwargs = {cpu_pool_arg: get_cpu_pool()}
-    else:
-        kwargs = {}
-    ##
-
-    for x in dal.DAL(export_path, **kwargs).sleeps():
+    for x in dal.DAL(export_path).sleeps():
         if isinstance(x, Exception):
             yield x
         else:
