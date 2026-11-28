@@ -2,7 +2,7 @@
 [[https://play.google.com/store/apps/details?id=io.github.hidroh.materialistic][Materialistic]] app for Hackernews
 """
 
-REQUIRES = ['hpikit', 'kloggy', 'koncurrent']
+REQUIRES = ['hpikit', 'kloggy']
 
 from collections.abc import Iterator, Sequence
 from datetime import UTC, datetime

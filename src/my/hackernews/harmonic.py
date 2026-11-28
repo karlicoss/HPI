@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-REQUIRES = ['lxml', 'hpikit', 'msgspec', 'kloggy', 'koncurrent']
+REQUIRES = ['lxml', 'hpikit', 'msgspec', 'kloggy']
 
 from abc import abstractmethod
 from collections.abc import Iterator, Sequence
