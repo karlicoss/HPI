@@ -12,11 +12,11 @@ REQUIRES = [
 
 import json
 from collections.abc import Iterable, Iterator
-from concurrent.futures import ProcessPoolExecutor as Pool
 from datetime import datetime
 from pathlib import Path
 from typing import NamedTuple
 
+import koncurrent
 from geopy.geocoders import Nominatim  # type: ignore[import-not-found]  # ty: ignore[import-not-found]
 
 from my.core import make_logger
@@ -63,9 +63,10 @@ from .utils import Exif, ExifTags, convert_ref, dt_from_path, get_exif_from_file
 Result = Res[Photo]
 
 
-def _make_photo_aux(*args, **kwargs) -> list[Result]:
-    # for the process pool..
-    return list(_make_photo(*args, **kwargs))
+def _make_photo_task(task: tuple[Path, str, LatLon | None]) -> list[Result]:
+    # module-level, so process pools can pickle it
+    path, mime, parent_geo = task
+    return list(_make_photo(path, mime, parent_geo=parent_geo))
 
 
 def _make_photo(photo: Path, mtype: str, *, parent_geo: LatLon | None) -> Iterator[Result]:
@@ -189,9 +190,7 @@ def _photos(candidates: Iterable[Res[str]]) -> Iterator[Result]:
             lon = j['lon']
         return LatLon(lat=lat, lon=lon)
 
-    pool = Pool()
-    futures = []
-
+    tasks: list[tuple[Path, str, LatLon | None]] = []
     for p in candidates:
         if isinstance(p, Exception):
             yield p
@@ -203,13 +202,15 @@ def _photos(candidates: Iterable[Res[str]]) -> Iterator[Result]:
             continue
 
         logger.debug('processing %s', path)
-        parent_geo = get_geo(path.parent)
-        mime = fastermime(str(path))
+        tasks.append((path, fastermime(str(path)), get_geo(path.parent)))
 
-        futures.append(pool.submit(_make_photo_aux, path, mime, parent_geo=parent_geo))
-
-    for f in futures:
-        yield from f.result()
+    with koncurrent.map_results(_make_photo_task, tasks) as results:
+        for (path, _, _), res in zip(tasks, results, strict=True):
+            if isinstance(res, Exception):
+                res.add_note(f'^ while processing {path}')
+                yield res
+            else:
+                yield from res
 
 
 def print_all() -> None:
