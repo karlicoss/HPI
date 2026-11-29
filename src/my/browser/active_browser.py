@@ -31,7 +31,7 @@ logger = make_logger(__name__)
 
 from .common import _patch_browserexport_logs
 
-_patch_browserexport_logs(logger.level)
+_patch_browserexport_logs(logger.getEffectiveLevel())
 
 
 def inputs() -> Sequence[Path]:

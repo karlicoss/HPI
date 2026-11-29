@@ -58,7 +58,7 @@ logger = make_logger(__name__, level="warning")
 # patch the takeout parser logger to match the computed loglevel
 from google_takeout_parser.log import setup as setup_takeout_logger
 
-setup_takeout_logger(logger.level)
+setup_takeout_logger(logger.getEffectiveLevel())
 
 
 DISABLE_TAKEOUT_CACHE = "DISABLE_TAKEOUT_CACHE" in os.environ
