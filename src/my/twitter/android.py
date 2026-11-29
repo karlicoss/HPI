@@ -4,8 +4,6 @@ Twitter data from official app for Android
 
 from __future__ import annotations
 
-REQUIRES = ['kloggy']
-
 import re
 import sqlite3
 from abc import abstractmethod
