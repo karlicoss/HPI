@@ -9,6 +9,7 @@ from collections.abc import Iterator, Sequence
 from pathlib import Path
 from typing import Any, TypedDict
 
+from hpikit.json import loads
 from kompress import CPath
 
 from my.core import (
@@ -20,7 +21,6 @@ from my.core import (
     make_logger,
     stat,
 )
-from my.core.json import json_loads
 
 from .common import Event, EventIds, parse_dt
 
@@ -117,7 +117,7 @@ def _process_one(root: Path) -> Iterator[Res[Event]]:
             # ignored
             continue
 
-        j = json_loads(f.read_bytes())
+        j = loads(f.read_bytes())
         for r in j:
             try:
                 yield handler(r)
