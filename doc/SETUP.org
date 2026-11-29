@@ -88,8 +88,7 @@ They aren't necessary, but will improve your experience. At the moment these are
 - [[https://github.com/ijl/orjson][orjson]]: a library for serializing data to JSON, used in ~my.core.serialize~ and the ~hpi query~ interface
 - [[https://github.com/karlicoss/cachew][cachew]]: automatic caching library, which can greatly speedup data access
 - [[https://github.com/python/mypy][mypy]]: mypy is used for checking configs and troubleshooting
-- [[https://github.com/borntyping/python-colorlog][colorlog]]: colored formatter for ~logging~ module
-- [[https://github.com/Rockhopper-Technologies/enlighten]]: console progress bar library
+- [[https://github.com/Rockhopper-Technologies/enlighten][enlighten]]: progress bars on a terminal, with ~KLOGGY_PROGRESS=enlighten~ (see [[#troubleshooting][Troubleshooting]])
 
 To install the ~testing~ packages, you can use ~pip install --group tests 'HPI[optional]'~
 
@@ -185,11 +184,15 @@ HPI comes with a command line tool that can help you detect potential issues. Ru
 
 If you only have a few modules set up, lots of them will error for you, which is expected, so check the ones you expect to work.
 
-If you're having issues with ~cachew~ or want to show logs to troubleshoot what may be happening, you can pass the debug flag (e.g., ~hpi --debug doctor my.module_name~) or set the ~LOGGING_LEVEL_HPI~ environment variable (e.g., ~LOGGING_LEVEL_HPI=debug hpi query my.module_name~) to print all logs, including the ~cachew~ dependencies. ~LOGGING_LEVEL_HPI~ could also be used to silence ~info~ logs, like ~LOGGING_LEVEL_HPI=warning hpi ...~
+If you're having issues with ~cachew~ or want to show logs to troubleshoot what may be happening, you can pass the debug flag (e.g., ~hpi --debug doctor my.module_name~) to print all of HPI's logs, including the ~cachew~ ones.
 
-If you want to enable logs for a particular module, you can use the
-~LOGGING_LEVEL_~ prefix and then the module name with underscores, like
-~LOGGING_LEVEL_my_coding_commits=debug hpi query my.coding.commits.commits~
+HPI logs through [[https://github.com/karlicoss/kloggy][kloggy]], so the ~KLOGGY_LEVEL~ environment variable sets the levels of HPI's loggers, e.g. ~KLOGGY_LEVEL=my=debug hpi query my.module_name~ is the same as ~--debug~, and ~KLOGGY_LEVEL=my=warning hpi ...~ silences ~info~ logs.
+To change the level for a particular module, use its name, like ~KLOGGY_LEVEL=my.coding.commits=debug hpi query my.coding.commits.commits~.
+Separate entries with commas: the most specific one wins, e.g. ~KLOGGY_LEVEL=my=warning,my.coding.commits=debug~.
+See [[https://github.com/karlicoss/kloggy#environment-variables][kloggy's README]] for the details.
+
+Modules looping over many files log each one before processing it, e.g. ~processing [ 3/10] /path/to/file~.
+To show progress bars on a terminal instead, set ~KLOGGY_PROGRESS~ to ~rich~ or ~enlighten~, or ~auto~ for whichever of them is installed, e.g. ~KLOGGY_PROGRESS=auto hpi query my.pdfs.annotations~.
 
 If you want ~HPI~ to autocomplete the module names for you, this comes with shell completion, see [[../misc/completion/][misc/completion]]
 
