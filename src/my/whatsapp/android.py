@@ -10,6 +10,8 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
+from kloggy.progress import progress
+
 from my.core import Paths, Res, datetime_aware, get_files, make_config, make_logger
 from my.core.common import unique_everseen
 from my.core.error import notnone
@@ -248,10 +250,7 @@ def _process_db(db: sqlite3.Connection) -> Iterator[Entity]:
 
 def _entities() -> Iterator[Res[Entity]]:
     paths = inputs()
-    total = len(paths)
-    width = len(str(total))
-    for idx, path in enumerate(paths):
-        logger.info(f'processing [{idx:>{width}}/{total:>{width}}] {path}')
+    for path in progress(paths, logger=logger, unit='files'):
         with sqlite_connection(path, immutable=True, row_factory='row') as db:
             try:
                 yield from _process_db(db)

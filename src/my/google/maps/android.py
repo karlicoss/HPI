@@ -15,6 +15,8 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import quote
 
+from kloggy.progress import progress
+
 from my.core import Paths, Res, datetime_aware, get_files, make_logger
 from my.core.common import unique_everseen
 from my.core.sqlite import sqlite_connection
@@ -175,10 +177,7 @@ def _process_one(f: Path):
 def saved() -> Iterator[Res[Place]]:
     def it() -> Iterator[Res[Place]]:
         paths = inputs()
-        total = len(paths)
-        width = len(str(total))
-        for idx, path in enumerate(paths):
-            logger.info(f'processing [{idx:>{width}}/{total:>{width}}] {path}')
+        for path in progress(paths, logger=logger, unit='files'):
             yield from _process_one(path)
 
     return unique_everseen(it)
