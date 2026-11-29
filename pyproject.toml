@@ -602,3 +602,9 @@ commands = [
         "{env_python}", "doc/validate_references.py",
     ],
 ]
+
+[tool.uv]
+# Temporary workaround: lxml 6.2.1 was uploaded to PyPI without Python 3.15 wheels,
+#   causing uv to try building it from source without libxml2/libxslt headers.
+# Revert once lxml publishes Python 3.15 wheels.
+constraint-dependencies = ["lxml!=6.2.1"]
