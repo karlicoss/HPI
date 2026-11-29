@@ -14,7 +14,7 @@ dependencies = [
     "kompress>=0.2.20240918" , # for transparent access to compressed files via pathlib.Path
 
     # Parallel map for modules, through a process-wide executor that the app configures (e.g. via KONCURRENT_EXECUTOR).
-    "koncurrent>=0.1.20261018",
+    "koncurrent>=0.3.20261128",
 
     # Windows does not provide an IANA time zone database.
     "tzdata; sys_platform == 'win32'",

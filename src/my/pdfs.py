@@ -112,11 +112,9 @@ def _iter_annotations(pdfs: Sequence[Path]) -> Iterator[Res[Annotation]]:
     logger.info('processing %d pdfs', len(pdfs))
 
     # todo how to print to stdout synchronously?
-    # Extraction time varies a lot between files, so submit them all:
+    # Extraction time varies a lot between files and results are small, so submit them all:
     #   with a shorter read-ahead, one slow file at the head of the queue leaves the other workers idle.
-    # max(): buffersize has to be positive, even if there are no pdfs.
-    buffersize = max(len(pdfs), 1)
-    with koncurrent.map_results(get_annots, pdfs, buffersize=buffersize) as results:
+    with koncurrent.map_results(get_annots, pdfs, buffersize='unbounded') as results:
         for pdf, res in zip(pdfs, results, strict=True):
             if isinstance(res, Exception):
                 res.add_note(f'^ while processing {pdf}')

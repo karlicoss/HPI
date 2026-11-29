@@ -31,7 +31,6 @@ def test_with_error(with_config, tmp_path: Path) -> None:
 
 
 def test_no_pdfs() -> None:
-    # koncurrent's buffersize has to be positive, even when there is nothing to process
     assert list(_iter_annotations(pdfs=[])) == []
 
 
