@@ -1,16 +1,14 @@
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 # re-exported as part of the my.core API
 # a plain import rather than a wrapper, so that hpikit's warnings stay attributed to the caller, e.g. a module's inputs()
-from hpikit.paths import get_files  # noqa: F401
+from hpikit.paths import Paths, get_files  # noqa: F401
 
 from . import warnings
-
-Paths = Sequence[Path | str] | Path | str
 
 
 # https://stackoverflow.com/a/5192374/706389
