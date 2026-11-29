@@ -127,8 +127,7 @@ def match_structure(
             searchdir = Path(tempfile.mkdtemp(dir=tdir))
 
             if is_zip:
-                # base might already be a ZipPath, and str(base) would end with /
-                zf = zipfile.ZipFile(str(base).rstrip('/'))
+                zf = zipfile.ZipFile(base)
                 zf.extractall(path=str(searchdir))
             elif is_targz:
                 with tarfile.open(str(base)) as tar:

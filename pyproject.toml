@@ -11,7 +11,7 @@ dependencies = [
     "more-itertools"         , # it's just too useful and very common anyway
     "decorator"              , # less pain in writing correct decorators. very mature and stable, so worth keeping in core
     "click>=8.1"             , # for the CLI, printing colors, decorator-based - may allow extensions to CLI
-    "kompress>=0.2.20240918" , # for transparent access to compressed files via pathlib.Path
+    "kompress>=0.5.20261129" , # for transparent access to compressed files via pathlib.Path
     "hpikit>=0.2.20261129"   , # shared with exporters; my.core.get_files is hpikit.paths.get_files
 
     # Parallel map for modules, through a process-wide executor that the app configures (e.g. via KONCURRENT_EXECUTOR).
