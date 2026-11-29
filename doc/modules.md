@@ -51,7 +51,7 @@ Some explanations:
 - [Path](https://docs.python.org/3/library/pathlib.html#pathlib.Path) is
   a standard Python object to represent paths
 
-- [Paths](https://github.com/karlicoss/HPI/blob/master/src/my/core/common.py#L12)
+- [Paths](https://github.com/karlicoss/hpikit/blob/master/src/hpikit/paths.py)
   is another helper type for paths.
 
   It’s ‘smart’, allows you to be flexible about your config:

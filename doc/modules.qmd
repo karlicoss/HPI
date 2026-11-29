@@ -16,11 +16,6 @@ If you have some issues with the setup, see
 
 # Intro
 
-```{python}
-#| echo: false
-from quarto_helpers import github_link
-```
-
 See [SETUP](SETUP.org) to find out how to set up your own config.
 
 Some explanations:
@@ -31,7 +26,7 @@ Some explanations:
 - [Path](https://docs.python.org/3/library/pathlib.html#pathlib.Path) is
   a standard Python object to represent paths
 
-- [Paths](`{python} github_link("my.core.common.Paths")`)
+- [Paths](https://github.com/karlicoss/hpikit/blob/master/src/hpikit/paths.py)
   is another helper type for paths.
 
   It's 'smart', allows you to be flexible about your config:
