@@ -19,7 +19,6 @@ from collections.abc import Sequence
 from contextlib import ExitStack
 from dataclasses import dataclass
 from pathlib import Path
-from typing import cast
 
 from google_takeout_parser.parse_html.html_time_utils import ABBR_TIMEZONES
 
@@ -110,7 +109,7 @@ def events(disable_takeout_cache: bool = DISABLE_TAKEOUT_CACHE) -> CacheResults:
             if config._use_zippath:
                 # for later takeouts it's just 'Takeout' dir,
                 # but for older (pre 2015) it contains email/date in the subdir name
-                results = tuple(cast(Sequence[Path], path.iterdir()))
+                results = tuple(path.iterdir())
             else:
                 results = exit_stack.enter_context(match_structure(path, expected=EXPECTED, partial=True))
             for m in results:
