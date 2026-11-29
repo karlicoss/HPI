@@ -4,7 +4,7 @@ Instagram data from Android app database (in =/data/data/com.instagram.android/d
 
 from __future__ import annotations
 
-REQUIRES = ['hpikit', 'kloggy']
+REQUIRES = ['kloggy']
 
 import sqlite3
 from collections.abc import Iterator, Sequence
