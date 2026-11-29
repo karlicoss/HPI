@@ -17,6 +17,9 @@ dependencies = [
     # Parallel map for modules, through a process-wide executor that the app configures (e.g. via KONCURRENT_EXECUTOR).
     "koncurrent>=0.3.20261128",
 
+    # Logging and progress reporting, meant to be shared with the exporters; my.core.make_logger wraps kloggy.get_logger.
+    "kloggy>=0.1.20261018",
+
     # Windows does not provide an IANA time zone database.
     "tzdata; sys_platform == 'win32'",
 ]
@@ -41,8 +44,7 @@ optional = [
     "pyfzf_iter",  # for my.core.denylist
     "cachew>=0.22.20251013",  #  min version that makes type = syntax properly work
     "mypy",       # used for config checks
-    "colorlog",   # for colored logs
-    "enlighten",  # for CLI progress bars
+    "enlighten",  # for progress bars, with KLOGGY_PROGRESS=enlighten
 ]
 
 [dependency-groups]

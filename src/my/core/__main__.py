@@ -6,13 +6,13 @@ import functools
 import importlib
 import importlib.util
 import inspect
+import logging
 import os
 import shlex
 import shutil
 import sys
 import tempfile
 import traceback
-import warnings
 from collections.abc import Callable, Iterable, Sequence
 from itertools import chain
 from pathlib import Path
@@ -20,6 +20,8 @@ from subprocess import PIPE, CompletedProcess, check_call, check_output, run
 from typing import Any
 
 import click
+import kloggy
+import kloggy.warnings
 
 from .discovery_pure import HPIModule, module_by_name
 from .error import warn_my_config_import_error
@@ -113,6 +115,33 @@ RETIRED_ENV_VARS: Sequence[tuple[str, str]] = (
 It set how many processes my.reddit.rexport and my.emfit.emfitexport used to parse exports in parallel.
 It has had no effect since January 2026, when rexport and emfitexport renamed their DAL argument from cpu_pool to executor.
 Use koncurrent's environment variables instead, e.g. KONCURRENT_EXECUTOR=processes KONCURRENT_WORKERS=4 in place of HPI_CPU_POOL=4.
+See https://github.com/karlicoss/HPI/issues/483
+'''.strip(),
+    ),
+    (
+        'HPI_LOGS',
+        '''
+It set the level of HPI's loggers, and has been deprecated in favour of LOGGING_LEVEL_HPI since September 2023.
+It has no effect now that HPI logs through kloggy.
+Use KLOGGY_LEVEL instead, e.g. KLOGGY_LEVEL=my=debug in place of HPI_LOGS=debug.
+See https://github.com/karlicoss/kloggy#environment-variables
+'''.strip(),
+    ),
+    (
+        'LOGGING_COLLAPSE',
+        '''
+It redrew consecutive log lines up to the given level in place, on a single line.
+It has no effect now that HPI logs through kloggy, and there is no replacement.
+Modules looping over files show progress bars instead, e.g. with KLOGGY_PROGRESS=rich.
+See https://github.com/karlicoss/HPI/issues/483
+'''.strip(),
+    ),
+    (
+        'COLLAPSE_DEBUG_LOGS',
+        '''
+It redrew consecutive debug log lines in place, on a single line, same as LOGGING_COLLAPSE=debug.
+It has no effect now that HPI logs through kloggy, and there is no replacement.
+Modules looping over files show progress bars instead, e.g. with KLOGGY_PROGRESS=rich.
 See https://github.com/karlicoss/HPI/issues/483
 '''.strip(),
     ),
@@ -299,8 +328,6 @@ def modules_check(*, verbose: bool, list_all: bool, quick: bool, for_modules: li
         verbose = True
     vw = '' if verbose else '; pass --verbose to print more information'
 
-    tabulate_warnings()
-
     mods: Iterable[HPIModule]
     if len(for_modules) == 0:
         mods = _modules(all=list_all)
@@ -356,7 +383,6 @@ def modules_check(*, verbose: bool, list_all: bool, quick: bool, for_modules: li
 
 def list_modules(*, list_all: bool) -> None:
     # todo add a --sort argument?
-    tabulate_warnings()
 
     for mr in _modules(all=list_all):
         m = mr.name
@@ -369,21 +395,6 @@ def list_modules(*, list_all: bool) -> None:
             suf = f' {click.style(f"[disabled: {sr}]", fg="yellow")}'
 
         click.echo(f'{pre} {m:50}{suf}')
-
-
-def tabulate_warnings() -> None:
-    '''
-    Helper to avoid visual noise in hpi modules/doctor
-    '''
-
-    orig = warnings.formatwarning
-
-    def override(*args, **kwargs) -> str:
-        res = orig(*args, **kwargs)
-        return ''.join('  ' + x for x in res.splitlines(keepends=True))
-
-    warnings.formatwarning = override  # ty: ignore[invalid-assignment]
-    # TODO loggers as well?
 
 
 def _requires(modules: Sequence[str]) -> Sequence[str]:
@@ -656,9 +667,16 @@ def main(*, debug: bool) -> None:
     Tool for HPI
     Work in progress, will be used for config management, troubleshooting & introspection
     '''
-    # should overwrite anything else in LOGGING_LEVEL_HPI
     if debug:
-        os.environ['LOGGING_LEVEL_HPI'] = 'debug'
+        # Via the environment, so that process workers, e.g. koncurrent's, inherit it too.
+        # A later entry wins, so this beats e.g. an inherited KLOGGY_LEVEL=my=warning.
+        spec = os.environ.get('KLOGGY_LEVEL', '')
+        os.environ['KLOGGY_LEVEL'] = 'my=debug' if spec.strip() == '' else f'{spec},my=debug'
+        # And directly, in case something already created a logger, e.g. my/_init_hook.py, and so kloggy has read KLOGGY_LEVEL already.
+        # More specific levels, e.g. KLOGGY_LEVEL=my.foo=warning, still apply.
+        logging.getLogger('my').setLevel(logging.DEBUG)
+    kloggy.setup()
+    kloggy.warnings.setup()
 
     # for potential future reference, if shared state needs to be added to groups
     # https://click.palletsprojects.com/en/7.x/commands/#group-invocation-without-command

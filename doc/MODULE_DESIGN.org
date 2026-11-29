@@ -287,44 +287,55 @@ However there are some general guidelines for developing modules that can make t
   In this case logging every time may become a bit spammy, so use exception logging sparingly in this case.
   Typically it's best to rely on the downstream data consumer to handle the exceptions properly.
 
-- instead of =logging.getLogger=, it's best to use =my.core.make_logger=
+- instead of =logging.getLogger=, it's best to use [[https://github.com/karlicoss/kloggy][kloggy]]'s =get_logger=
 
   #+begin_src python
-      from my.core import make_logger
+      from kloggy import get_logger
 
-      logger = make_logger(__name__)
+      logger = get_logger(__name__)
 
-      # or to set a custom level
-      logger = make_logger(__name__, level='warning')
+      # or with a different default level, e.g. if the module's INFO logs are too chatty in a typical run
+      logger = get_logger(__name__, default_level='warning')
   #+end_src
 
-  This sets up some nicer defaults over standard =logging= module:
+  It sets up some nicer defaults over the standard =logging= module while the app hasn't configured logging:
 
-  - colored logs (via =colorlog= library)
-  - =INFO= as the initial logging level (instead of default =ERROR=)
-  - logging full exception trace when even when logging outside of the exception handler
+  - colored logs, with timestamps and source locations
+  - =INFO= as the initial logging level (instead of the default =WARNING=)
+  - logging full exception trace even when logging outside of the exception handler
 
     This is particularly useful for [[https://beepb00p.xyz/mypy-error-handling.html][mypy assisted error handling]].
 
     By default, =logging= only logs the exception message (without the trace) in this case, which makes errors harder to debug.
-  - control logging level from the shell via ~LOGGING_LEVEL_*~ env variable
+  - control logging levels from the shell via the ~KLOGGY_LEVEL~ env variable
 
     This can be useful to suppress logging output if it's too spammy, or showing more output for debugging.
 
-    E.g. ~LOGGING_LEVEL_my_instagram_gdpr=DEBUG hpi query my.instagram.gdpr.messages~
+    E.g. ~KLOGGY_LEVEL=my.instagram.gdpr=debug hpi query my.instagram.gdpr.messages~
 
-  - experimental: passing env variable ~LOGGING_COLLAPSE=<loglevel>~ will "collapse" logging with the same level
+  It returns a plain =logging.Logger= without handlers of its own, so once an app configures logging (e.g. via =logging.basicConfig=), its handlers and levels apply.
+  So =default_level= is only a default: to pass the level on to another library, use =logger.getEffectiveLevel()= rather than =logger.level=.
 
-    Instead of printing new logging line each time, it will 'redraw' the last logged line with a new logging message.
+  =my.core.make_logger(name, level=...)= is the same as =get_logger(name, default_level=...)=, and keeps working for existing code.
 
-    This can be convenient if there are too many logs, you just need logging to get a sense of progress.
+- to show progress through a loop over files, use =kloggy.progress.progress=
 
-  - experimental: passing env variable ~KLOGGY_PROGRESS=enlighten~ (or ~rich~) will display TUI progress bars in modules looping over files through =kloggy.progress.progress=
+  #+begin_src python
+      from kloggy.progress import progress
 
-    This can be convenient for showing the progress of parallel processing of different files from HPI:
+      for path in progress(inputs(), logger=logger, unit='files'):
+          ...
+  #+end_src
 
-    #+BEGIN_EXAMPLE
-      ghexport.dal[111]  29%|████████████████████                          |  29/100 [00:03<00:07, 10.03 files/s]
-      rexport.dal[comments]  17%|████████                                  | 115/682 [00:03<00:14, 39.15 files/s]
-      my.instagram.android   0%|▎                                          |    3/2631 [00:02<34:50, 1.26 files/s]
-    #+END_EXAMPLE
+  It logs each file before it's processed, e.g. =processing [ 3/10] /path/to/file=.
+  If files are parsed through =koncurrent.map_results=, wrap the inputs and zip them with the results, so that progress is reported from the main process:
+
+  #+begin_src python
+      # a sequence, e.g. from get_files(), rather than an iterator: both map_results() and progress() go through it
+      paths = inputs()
+      with koncurrent.map_results(parse, paths) as results:
+          for path, result in zip(progress(paths, logger=logger, unit='files'), results, strict=True):
+              ...
+  #+end_src
+
+  On a terminal, ~KLOGGY_PROGRESS=rich~ or ~KLOGGY_PROGRESS=enlighten~ (or ~auto~ for whichever of them is installed) shows progress bars instead, with the per-file lines at =DEBUG=.

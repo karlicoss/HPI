@@ -1,65 +1,19 @@
+"""
+Loggers for HPI modules, via kloggy: https://github.com/karlicoss/kloggy
+"""
+
 from __future__ import annotations
 
 import logging
 import os
 import sys
 import warnings
-from functools import lru_cache
+from pathlib import Path
 from typing import TYPE_CHECKING
 
+import kloggy
 
-def test() -> None:
-    from collections.abc import Callable
-
-    M: Callable[[str], None] = lambda s: print(s, file=sys.stderr)
-
-    ## prepare exception for later
-    try:
-        None.whatever  # type: ignore[attr-defined]  # noqa: B018  # ty: ignore[missing-attribute]
-    except Exception as e:
-        ex = e
-    ##
-
-    M("   Logging module's defaults are not great:")
-    l = logging.getLogger('default_logger')
-    l.error(
-        "For example, this should be logged as error. But it's not even formatted properly, doesn't have logger name or level"
-    )
-
-    M("\n   The reason is that you need to remember to call basicConfig() first. Let's do it now:")
-    logging.basicConfig()
-    l.error(
-        "OK, this is better. But the default format kinda sucks, I prefer having timestamps and the file/line number"
-    )
-
-    M(
-        "\n   Also exception logging is kinda lame, doesn't print traceback by default unless you remember to pass exc_info:"
-    )
-    l.exception(ex)  # type: ignore[possibly-undefined]
-
-    M(
-        "\n\n    With make_logger you get a reasonable logging format, colours (via colorlog library) and other neat things:"
-    )
-
-    ll = make_logger('test')  # No need for basicConfig!
-    ll.info("default level is INFO")
-    ll.debug("... so this shouldn't be displayed")
-    ll.warning("warnings are easy to spot!")
-
-    M("\n    Exceptions print traceback by default now:")
-    ll.exception(ex)
-
-    M(
-        "\n    You can (and should) use it via regular logging.getLogger after that, e.g. let's set logging level to DEBUG now"
-    )
-    logging.getLogger('test').setLevel(logging.DEBUG)
-    ll.debug("... now debug messages are also displayed")
-
-
-DEFAULT_LEVEL = 'INFO'
-FORMAT = '{start}[%(levelname)-7s %(asctime)s %(name)s %(filename)s:%(lineno)-4d]{end} %(message)s'
-FORMAT_NOCOLOR = FORMAT.format(start='', end='')
-
+from .compat import HPIDeprecationWarning
 
 Level = int
 LevelIsh = Level | str | None
@@ -73,167 +27,111 @@ def mklevel(level: LevelIsh) -> Level:
     return getattr(logging, level.upper())
 
 
-def get_collapse_level() -> Level | None:
-    # TODO not sure if should be specific to logger name?
-    cl = os.environ.get('LOGGING_COLLAPSE', None)
-    if cl is not None:
-        return mklevel(cl)
-    # legacy name, maybe deprecate?
-    cl = os.environ.get('COLLAPSE_DEBUG_LOGS', None)
-    if cl is not None:
-        return logging.DEBUG
-    return None
-
-
-def get_env_level(name: str) -> Level | None:
-    PREFIX = 'LOGGING_LEVEL_'  # e.g. LOGGING_LEVEL_my_coding_commits=debug
-    # shell doesn't allow using dots in var names without escaping, so also support underscore syntax
-    lvl = os.environ.get(PREFIX + name, None) or os.environ.get(PREFIX + name.replace('.', '_'), None)
-    if lvl is not None:
-        return mklevel(lvl)
-    # if LOGGING_LEVEL_HPI is set, use that. This should override anything the module may set as its default
-    # this is also set when the user passes the --debug flag in the CLI
-    #
-    # check after LOGGING_LEVEL_ prefix since that is more specific
-    if 'LOGGING_LEVEL_HPI' in os.environ:
-        return mklevel(os.environ['LOGGING_LEVEL_HPI'])
-    # legacy name, for backwards compatibility
-    if 'HPI_LOGS' in os.environ:
-        from my.core.warnings import medium
-
-        medium('The HPI_LOGS environment variable is deprecated, use LOGGING_LEVEL_HPI instead')
-
-        return mklevel(os.environ['HPI_LOGS'])
-    return None
+def make_logger(name: str, *, level: LevelIsh = None) -> logging.Logger:
+    """
+    Same as `kloggy.get_logger(name, default_level=level)`, kept for existing code.
+    So `level` is only a default while logging isn't configured,
+      and levels set via `KLOGGY_LEVEL`, `hpi --debug` or by the app take precedence.
+    """
+    return kloggy.get_logger(name, default_level=level)
 
 
 def setup_logger(logger: str | logging.Logger, *, level: LevelIsh = None) -> None:
     """
-    Wrapper to simplify logging setup.
+    Legacy, same as `make_logger()` for the logger's name, or `kloggy.setup()` for the root logger.
     """
     if isinstance(logger, str):
         logger = logging.getLogger(logger)
-
-    if level is None:
-        level = DEFAULT_LEVEL
-
-    # env level always takes precedence
-    env_level = get_env_level(logger.name)
-    if env_level is not None:
-        lvl = env_level
-    else:
-        lvl = mklevel(level)
-
-    if logger.level == logging.NOTSET:
-        # if it's already set, the user requested a different logging level, let's respect that
-        logger.setLevel(lvl)
-
-    _setup_handlers_and_formatters(name=logger.name)
+    if logger is logging.getLogger():
+        # it used to add a handler on root, whereas kloggy.get_logger() refuses root
+        kloggy.setup(level=logging.INFO if level is None else level)
+        return
+    make_logger(logger.name, level=level)
 
 
-# cached since this should only be done once per logger instance
-@lru_cache(None)
-def _setup_handlers_and_formatters(name: str) -> None:
-    logger = logging.getLogger(name)
+## legacy environment variables, translated into KLOGGY_LEVEL entries for one release cycle, see https://github.com/karlicoss/HPI/issues/483
+_LEGACY_PREFIX = 'LOGGING_LEVEL_'
+# set once translated, so that processes inheriting the environment, e.g. koncurrent's workers, don't translate and warn again
+_LEGACY_TRANSLATED = '_HPI_LOGGING_LEVEL_TRANSLATED'
 
-    logger.addFilter(AddExceptionTraceback())
 
-    collapse_level = get_collapse_level()
-    if collapse_level is None or not sys.stderr.isatty():
-        handler = logging.StreamHandler()
-    else:
-        handler = CollapseLogsHandler(maxlevel=collapse_level)
+def _translate_legacy_env() -> None:
+    """
+    Prepends KLOGGY_LEVEL entries for LOGGING_LEVEL_<name> and LOGGING_LEVEL_HPI.
+    Runs when my.core is imported, i.e. before HPI's modules create their loggers, and so before kloggy reads KLOGGY_LEVEL.
+    """
+    if _LEGACY_TRANSLATED in os.environ:
+        return
+    entries: list[str] = []
+    for var, value in os.environ.items():
+        if not var.startswith(_LEGACY_PREFIX) or value.strip() == '':
+            continue
+        name = var.removeprefix(_LEGACY_PREFIX)
+        if sys.platform == 'win32' and name != 'HPI':
+            # Windows uppercases the names of environment variables, while HPI's modules are named in lowercase
+            name = name.lower()
+        guessed = False
+        if name == 'HPI':
+            # all of HPI's loggers
+            name = 'my'
+        elif '.' not in name:
+            # shells don't allow dots in variable names, so underscores used to work too, e.g. LOGGING_LEVEL_my_coding_commits
+            name, guessed = _dotted(name)
+        entry = f'{name}={value.strip().lower()}'
+        entries.append(entry)
+        replacement = (
+            f'KLOGGY_LEVEL with the dotted logger name, e.g. KLOGGY_LEVEL={entry}'
+            if guessed
+            else f'KLOGGY_LEVEL={entry}'
+        )
+        warnings.warn(
+            f'{var} is deprecated, use {replacement} instead, see https://github.com/karlicoss/kloggy#environment-variables',
+            HPIDeprecationWarning,
+            stacklevel=1,
+        )
+    if len(entries) == 0:
+        return
+    existing = os.environ.get('KLOGGY_LEVEL', '')
+    # first, since a later entry for the same logger wins: so the user's own KLOGGY_LEVEL does, and so does `hpi --debug` appending my=debug
+    os.environ['KLOGGY_LEVEL'] = ','.join(entries if existing.strip() == '' else [*entries, existing])
+    os.environ[_LEGACY_TRANSLATED] = '1'
 
-    # default level for handler is NOTSET, which will make it process all messages
-    # we rely on the logger to actually accept/reject log msgs
-    logger.addHandler(handler)
 
-    # this attribute is set to True by default, which causes log entries to be passed to root logger (e.g. if you call basicConfig beforehand)
-    # even if log entry is handled by this logger ... not sure what's the point of this behaviour??
-    logger.propagate = False
-
-    try:
-        # try colorlog first, so user gets nice colored logs
-        import colorlog
-    except ModuleNotFoundError:
-        warnings.warn("You might want to 'pip install colorlog' for nice colored logs", stacklevel=1)
-        formatter = logging.Formatter(FORMAT_NOCOLOR)
-    else:
-        # log_color/reset are specific to colorlog
-        FORMAT_COLOR = FORMAT.format(start='%(log_color)s', end='%(reset)s')
-        # colorlog should detect tty in principle, but doesn't handle everything for some reason
-        # see https://github.com/borntyping/python-colorlog/issues/71
-        if handler.stream.isatty():
-            formatter = colorlog.ColoredFormatter(FORMAT_COLOR)
+def _dotted(name: str) -> tuple[str, bool]:
+    """
+    Module name for an underscored one, e.g. my.time.tz.via_location for my_time_tz_via_location,
+      by looking for the modules under my.__path__, longest name first.
+    Otherwise, e.g. outside my, replaces each underscore with a dot, and returns whether it had to guess like that.
+    """
+    first, *rest = name.split('_')
+    my = sys.modules.get('my')
+    if first != 'my' or my is None:
+        return name.replace('_', '.'), True
+    dirs = [Path(p) for p in my.__path__]
+    parts = [first]
+    while len(rest) > 0:
+        for count in range(len(rest), 0, -1):
+            part = '_'.join(rest[:count])
+            found = [d / part for d in dirs if (d / part).is_dir() or (d / f'{part}.py').is_file()]
+            if len(found) > 0:
+                break
         else:
-            formatter = logging.Formatter(FORMAT_NOCOLOR)
-
-    handler.setFormatter(formatter)
-
-
-# by default, logging.exception isn't logging traceback unless called inside of the exception handler
-# which is a bit annoying since we have to pass exc_info explicitly
-# also see https://stackoverflow.com/questions/75121925/why-doesnt-python-logging-exception-method-log-traceback-by-default
-# todo also amend by post about defensive error handling?
-class AddExceptionTraceback(logging.Filter):
-    def filter(self, record: logging.LogRecord) -> bool:
-        if record.levelname == 'ERROR':
-            exc = record.msg
-            if isinstance(exc, BaseException):
-                if record.exc_info is None or record.exc_info == (None, None, None):
-                    exc_info = (type(exc), exc, exc.__traceback__)
-                    record.exc_info = exc_info
-        return True
+            return '.'.join([*parts, *rest]), True
+        parts.append(part)
+        rest = rest[count:]
+        dirs = [f for f in found if f.is_dir()]
+    return '.'.join(parts), False
 
 
-# todo also save full log in a file?
-class CollapseLogsHandler(logging.StreamHandler):
-    '''
-    Collapses subsequent debug log lines and redraws on the same line.
-    Hopefully this gives both a sense of progress and doesn't clutter the terminal as much?
-    '''
-
-    last: bool = False
-
-    maxlevel: Level = logging.DEBUG  # everything with less or equal level will be collapsed
-
-    def __init__(self, *args, maxlevel: Level, **kwargs) -> None:
-        super().__init__(*args, **kwargs)
-        self.maxlevel = maxlevel
-
-    def emit(self, record: logging.LogRecord) -> None:
-        try:
-            msg = self.format(record)
-            cur = record.levelno <= self.maxlevel and '\n' not in msg
-            if cur:
-                if self.last:
-                    self.stream.write('\033[K' + '\r')  # clear line + return carriage
-            else:
-                if self.last:
-                    self.stream.write('\n')  # clean up after the last line
-            self.last = cur
-            columns, _ = os.get_terminal_size(0)
-            # ugh. the columns thing is meh. dunno I guess ultimately need curses for that
-            # TODO also would be cool to have a terminal post-processor? kinda like tail but aware of logging keywords (INFO/DEBUG/etc)
-            self.stream.write(msg + ' ' * max(0, columns - len(msg)) + ('' if cur else '\n'))
-            self.flush()
-        except:
-            self.handleError(record)
+_translate_legacy_env()
 
 
-def make_logger(name: str, *, level: LevelIsh = None) -> logging.Logger:
-    logger = logging.getLogger(name)
-    setup_logger(logger, level=level)
-    return logger
-
-
-if __name__ == '__main__':
-    test()
+##
 
 
 ## legacy/deprecated methods for backwards compatibility
 if not TYPE_CHECKING:
-    from .compat import HPIDeprecationWarning, deprecated
+    from .compat import deprecated
 
     @deprecated('use make_logger instead', category=HPIDeprecationWarning)
     def LazyLogger(*args, **kwargs):
