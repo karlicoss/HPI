@@ -31,7 +31,7 @@ class config(my.config.browser.export):
 
 
 logger = make_logger(__name__)
-_patch_browserexport_logs(logger.level)
+_patch_browserexport_logs(logger.getEffectiveLevel())
 
 
 # all of my backed up databases
