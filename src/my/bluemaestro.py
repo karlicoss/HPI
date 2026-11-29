@@ -21,6 +21,8 @@ from pathlib import Path
 from typing import Protocol
 from zoneinfo import ZoneInfo
 
+from kloggy.progress import progress
+
 from my.core import (
     Paths,
     Res,
@@ -132,17 +134,13 @@ def measurements() -> Iterable[Res[Measurement]]:
 
     # todo ideally this would be via arguments... but needs to be lazy
     paths = inputs()
-    total = len(paths)
-    width = len(str(total))
-
     last: datetime | None = None
 
     # tables are immutable, so can save on processing..
     processed_tables: set[str] = set()
     # FIXME really need to be more defensive here...
     # it's fine to have missing data somewhere in the midddle
-    for idx, path in enumerate(paths):
-        logger.info(f'processing [{idx:>{width}}/{total:>{width}}] {path}')
+    for path in progress(paths, logger=logger, unit='files'):
         tot = 0
         new = 0
         # todo assert increasing timestamp?

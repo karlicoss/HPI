@@ -18,6 +18,7 @@ from typing import NamedTuple
 
 import koncurrent
 from geopy.geocoders import Nominatim  # type: ignore[import-not-found]  # ty: ignore[import-not-found]
+from kloggy.progress import progress
 
 from my.core import make_logger
 from my.core.cachew import cache_dir, mcachew
@@ -205,7 +206,9 @@ def _photos(candidates: Iterable[Res[str]]) -> Iterator[Result]:
         tasks.append((path, fastermime(str(path)), get_geo(path.parent)))
 
     with koncurrent.map_results(_make_photo_task, tasks) as results:
-        for (path, _, _), res in zip(tasks, results, strict=True):
+        # just a bar: thousands of photos, each parsed quickly, would flood the output with a 'processing [i/n] ...' line each
+        bar = progress(tasks, logger=logger, unit='photos', log_items=False)
+        for (path, _, _), res in zip(bar, results, strict=True):
             if isinstance(res, Exception):
                 res.add_note(f'^ while processing {path}')
                 yield res

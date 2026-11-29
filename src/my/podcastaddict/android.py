@@ -12,6 +12,8 @@ from itertools import chain
 from pathlib import Path
 from typing import Protocol
 
+from kloggy.progress import progress
+
 from my.core import Paths, get_files, make_logger
 from my.core.sqlite import sqlite_connection
 
@@ -230,14 +232,10 @@ class Processor:
 
     def _db_rows(self) -> Iterator[tuple[Iterable[DbRow], Iterable[DbRow]]]:
         db_files = self.inputs()
-        total = len(db_files)
-        width = len(str(total))
-
         # NOTE: atm we're not doing any row deduplication between different dbs
         # it doesn't really make much performance difference with all the weird podcast processing
 
-        for idx, db_file in enumerate(db_files):
-            logger.info(f'processing [{idx:>{width}}/{total:>{width}}] {db_file}')
+        for db_file in progress(db_files, logger=logger, unit='files'):
             with sqlite_connection(db_file, immutable=True, row_factory='dict') as db:
                 db_podcast_id_to_podcast: dict[int, DbRow] = {}
                 for row in db.execute('SELECT * FROM podcasts WHERE _id > 0'):

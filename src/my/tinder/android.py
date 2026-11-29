@@ -14,6 +14,8 @@ from itertools import chain
 from pathlib import Path
 from typing import Protocol, assert_never
 
+from kloggy.progress import progress
+
 from my.core import Paths, Res, Stats, datetime_aware, get_files, make_logger, stat
 from my.core.common import unique_everseen
 from my.core.sqlite import sqlite_connection
@@ -97,10 +99,7 @@ Entity  = Person |  Match |  Message  # fmt: skip
 
 def _entities() -> Iterator[Res[_Entity]]:
     paths = inputs()
-    total = len(paths)
-    width = len(str(total))
-    for idx, path in enumerate(paths):
-        logger.info(f'processing [{idx:>{width}}/{total:>{width}}] {path}')
+    for path in progress(paths, logger=logger, unit='files'):
         with sqlite_connection(path, immutable=True, row_factory='row') as db:
             try:
                 yield from _handle_db(db)

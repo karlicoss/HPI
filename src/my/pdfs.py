@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING, NamedTuple
 
 import koncurrent
 import pdfannots
+from kloggy.progress import progress
 from more_itertools import bucket
 
 from my.core import Paths, Stats, get_files, make_logger, stat
@@ -115,7 +116,7 @@ def _iter_annotations(pdfs: Sequence[Path]) -> Iterator[Res[Annotation]]:
     # Extraction time varies a lot between files and results are small, so submit them all:
     #   with a shorter read-ahead, one slow file at the head of the queue leaves the other workers idle.
     with koncurrent.map_results(get_annots, pdfs, buffersize='unbounded') as results:
-        for pdf, res in zip(pdfs, results, strict=True):
+        for pdf, res in zip(progress(pdfs, logger=logger, unit='files'), results, strict=True):
             if isinstance(res, Exception):
                 res.add_note(f'^ while processing {pdf}')
                 logger.error(res, exc_info=res)
