@@ -165,10 +165,10 @@ First thing you should try is just using the module; if it works -- great! If it
 ** parallel processing
 Some modules (e.g. =my.pdfs= and =my.photos.main=) and some exporters' data access layers (e.g. =rexport= and =emfitexport=) process files in parallel, through [[https://github.com/karlicoss/koncurrent][koncurrent]].
 Unless you enable parallelism, they run serially.
-To enable it, set ~KONCURRENT_EXECUTOR~ or ~KONCURRENT_WORKERS~, e.g. ~KONCURRENT_EXECUTOR=processes hpi query my.pdfs.annotations~.
+To enable it, set ~KONCURRENT_EXECUTOR~ or ~KONCURRENT_WORKERS~, e.g. ~KONCURRENT_EXECUTOR=auto hpi query my.pdfs.annotations~.
 
-- ~KONCURRENT_EXECUTOR=processes~ uses one process per CPU, and adding ~KONCURRENT_WORKERS=4~ limits it to four.
-- ~KONCURRENT_WORKERS=4~ on its own uses four threads on free-threaded Python builds (e.g. =python3.14t=), and four processes otherwise.
+- ~KONCURRENT_EXECUTOR=auto~ picks threads on free-threaded Python builds (e.g. =python3.14t=) and processes otherwise, with one worker per CPU; adding ~KONCURRENT_WORKERS=4~ limits it to four.
+- ~KONCURRENT_EXECUTOR=processes~ (or ~threads~) forces that executor kind; ~KONCURRENT_WORKERS=4~ on its own uses automatic executor selection with four workers.
 - ~KONCURRENT_EXECUTOR=synchronous~ or ~KONCURRENT_WORKERS=0~ runs everything serially, which helps with debugging.
 
 The setting applies to the whole process, so it also covers HPI modules used by other tools, like [[https://github.com/karlicoss/promnesia][Promnesia]] or [[https://github.com/karlicoss/orger][Orger]].
