@@ -4,7 +4,7 @@ Twitter data from official app for Android
 
 from __future__ import annotations
 
-REQUIRES = ['hpikit', 'kloggy']
+REQUIRES = ['kloggy']
 
 import re
 import sqlite3
