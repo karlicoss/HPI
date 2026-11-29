@@ -227,35 +227,6 @@ def make_logger(name: str, *, level: LevelIsh = None) -> logging.Logger:
     return logger
 
 
-# ughh. hacky way to have a single enlighten instance per interpreter, so it can be shared between modules
-# not sure about this. I guess this should definitely be behind some flag
-# OK, when stdout is not a tty, enlighten doesn't log anything, good
-def get_enlighten():
-    # TODO could add env variable to disable enlighten for a module?
-    from unittest.mock import (
-        Mock,  # Mock to return stub so cients don't have to think about it
-    )
-
-    # for now hidden behind the flag since it's a little experimental
-    if os.environ.get('ENLIGHTEN_ENABLE', None) is None:
-        return Mock()
-
-    try:
-        import enlighten  # type: ignore[import-untyped]
-    except ModuleNotFoundError:
-        warnings.warn("You might want to 'pip install enlighten' for a nice progress bar", stacklevel=1)
-
-        return Mock()
-
-    # dirty, but otherwise a bit unclear how to share enlighten manager between packages that call each other
-    instance = getattr(enlighten, 'INSTANCE', None)
-    if instance is not None:
-        return instance
-    instance = enlighten.get_manager()
-    setattr(enlighten, 'INSTANCE', instance)
-    return instance
-
-
 if __name__ == '__main__':
     test()
 

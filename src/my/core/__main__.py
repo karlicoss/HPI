@@ -116,6 +116,15 @@ Use koncurrent's environment variables instead, e.g. KONCURRENT_EXECUTOR=process
 See https://github.com/karlicoss/HPI/issues/483
 '''.strip(),
     ),
+    (
+        'ENLIGHTEN_ENABLE',
+        '''
+It turned on enlighten progress bars in modules using my.core.logging.get_enlighten().
+It has no effect now that HPI shows progress through kloggy.progress.
+Use KLOGGY_PROGRESS instead: KLOGGY_PROGRESS=enlighten, rich, or auto for whichever of them is installed.
+See https://github.com/karlicoss/HPI/issues/483
+'''.strip(),
+    ),
 )
 
 

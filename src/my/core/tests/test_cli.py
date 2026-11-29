@@ -19,7 +19,7 @@ def test_lists_modules() -> None:
     check_call([sys.executable, '-m', 'my.core', 'modules'], env=env)
 
 
-def _run_hpi(*args: str, tmp_path: Path, config: str) -> CompletedProcess[str]:
+def _run_hpi(*args: str, tmp_path: Path, config: str, env: dict[str, str] | None = None) -> CompletedProcess[str]:
     config_dir = tmp_path / 'my' / 'config'
     config_dir.mkdir(parents=True)
     (config_dir / '__init__.py').write_text(config)
@@ -27,7 +27,7 @@ def _run_hpi(*args: str, tmp_path: Path, config: str) -> CompletedProcess[str]:
     return run(
         [sys.executable, '-m', 'my.core', *args],
         cwd=tmp_path,
-        env={**os.environ, 'MY_CONFIG': str(tmp_path), 'PYTHONUTF8': '1'},
+        env={**os.environ, 'MY_CONFIG': str(tmp_path), 'PYTHONUTF8': '1', **({} if env is None else env)},
         capture_output=True,
         encoding='utf-8',
         check=False,
@@ -63,3 +63,17 @@ def test_doctor_retired_env_vars(
         assert 'my.core.cfg' in result.stderr
         assert 'KONCURRENT_EXECUTOR=processes KONCURRENT_WORKERS=4' in result.stderr
         assert 'https://github.com/karlicoss/HPI/issues/483' in result.stderr
+
+
+@pytest.mark.parametrize(
+    ('name', 'value', 'hint'),
+    [
+        ('ENLIGHTEN_ENABLE', 'yes', 'KLOGGY_PROGRESS=enlighten'),
+    ],
+)
+def test_doctor_retired_logging_env_vars(tmp_path: Path, name: str, value: str, hint: str) -> None:
+    result = _run_hpi('doctor', 'my.core.cfg', tmp_path=tmp_path, config='count = 1', env={name: value})
+
+    assert result.returncode == 1, result.stderr
+    assert f'environment variable {name} is set, but HPI no longer supports it' in result.stderr
+    assert hint in result.stderr

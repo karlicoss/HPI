@@ -319,9 +319,7 @@ However there are some general guidelines for developing modules that can make t
 
     This can be convenient if there are too many logs, you just need logging to get a sense of progress.
 
-  - experimental: passing env variable ~ENLIGHTEN_ENABLE=yes~ will display TUI progress bars in some cases
-
-    See [[https://github.com/Rockhopper-Technologies/enlighten#readme][https://github.com/Rockhopper-Technologies/enlighten#readme]]
+  - experimental: passing env variable ~KLOGGY_PROGRESS=enlighten~ (or ~rich~) will display TUI progress bars in modules looping over files through =kloggy.progress.progress=
 
     This can be convenient for showing the progress of parallel processing of different files from HPI:
 
