@@ -145,9 +145,12 @@ def test_no_files(tmp_path_cwd: Path) -> None:
     '''
     assert get_files('') == ()
 
-    # todo test these for warnings?
-    assert get_files([]) == ()
-    assert get_files('bad*glob') == ()
+    # the warning should point at the caller (e.g. a module's inputs()), to help figure out what config caused it
+    for pp in [[], 'bad*glob']:
+        with pytest.warns(UserWarning, match='no paths were matched') as record:
+            assert get_files(pp) == ()
+        [w] = record
+        assert w.filename == __file__
 
 
 def test_compressed(tmp_path_cwd: Path) -> None:
