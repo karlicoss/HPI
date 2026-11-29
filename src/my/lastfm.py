@@ -9,9 +9,10 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Protocol
 
+from hpikit.json import loads
+
 from my.core import Json, Paths, Stats, datetime_aware, get_files, make_logger, stat
 from my.core.cachew import mcachew
-from my.core.json import json_loads
 
 logger = make_logger(__name__)
 
@@ -74,7 +75,7 @@ class Scrobble:
 def scrobbles() -> Iterable[Scrobble]:
     last = max(inputs())
     logger.info(f'loading data from {last}')
-    j = json_loads(last.read_bytes())
+    j = loads(last.read_bytes())
 
     for raw in reversed(j):
         yield Scrobble(raw=raw)
