@@ -5,8 +5,7 @@ from dataclasses import is_dataclass
 from datetime import datetime
 from typing import Any
 
-Json = dict[str, Any]
-
+from hpikit.json import Json  # re-exported as part of the my.core API
 
 # for now just serves documentation purposes... but one day might make it statically verifiable where possible?
 # TODO e.g. maybe use opaque mypy alias?
