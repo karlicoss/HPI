@@ -25,6 +25,8 @@ from collections.abc import Iterable, Sequence
 from pathlib import Path
 from typing import Any, NamedTuple, cast
 
+logger = logging.getLogger(__name__)
+
 '''
 None means that requirements weren't defined (different from empty requirements)
 '''
@@ -186,7 +188,7 @@ def _modules_under_root(my_root: Path) -> Iterable[HPIModule]:
         try:
             requires = _extract_requirements(a)
         except Exception as e:
-            logging.exception(e)  # noqa: LOG015
+            logger.exception(e)
 
         legacy = f'{m} is DEPRECATED. Please refer to the module documentation.' if legacy_module else None
 
