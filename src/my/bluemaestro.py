@@ -16,7 +16,7 @@ import sqlite3
 from abc import abstractmethod
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Protocol
 from zoneinfo import ZoneInfo
@@ -127,6 +127,19 @@ def _inconsistent_timestamps(db: sqlite3.Connection, table: str, *, table_names:
     return 'newest reading is more than one logging interval before the download'
 
 
+_EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
+
+
+def _earliest_unix_ms(dt: datetime) -> int:
+    '''
+    Returns the earliest unix timestamp in milliseconds that dt's wall time can stand for.
+
+    Aware datetimes with the same tzinfo compare by wall time and ignore fold.
+    So if dt's wall time is repeated or skipped by a DST change, a reading from before dt can still compare as newer than dt.
+    '''
+    return min((d - _EPOCH) // timedelta(milliseconds=1) for d in (dt.replace(fold=0), dt.replace(fold=1)))
+
+
 @mcachew(depends_on=inputs)
 def measurements() -> Iterable[Res[Measurement]]:
     cfg = make_config()
@@ -202,8 +215,6 @@ def measurements() -> Iterable[Res[Measurement]]:
                 # TODO hmm the meta table was missing in 20260516134356/bmgateway.db file
                 # _frequencies = [list(db.execute(f'SELECT interval from {t.replace("_log", "_meta")}'))[0][0] for t in log_tables]
 
-                # todo could just filter out the older datapoints?? dunno.
-
                 db_dt = None
 
             datapoints_per_db = 6000
@@ -218,9 +229,14 @@ def measurements() -> Iterable[Res[Measurement]]:
                     )
                 else:
                     # note: for some reason everything in the new table multiplied by 10
-                    datas = db.execute(
-                        f'SELECT "{table}" AS name, unix, tempReadings / 10.0, humiReadings / 10.0, pressReadings / 10.0, dewpReadings / 10.0 FROM {table} ORDER BY unix'
-                    )
+                    query = f'SELECT "{table}" AS name, unix, tempReadings / 10.0, humiReadings / 10.0, pressReadings / 10.0, dewpReadings / 10.0 FROM {table}'
+                    params: tuple[int, ...] = ()
+                    if last is not None:
+                        # Rows that the `last` check below would drop are not read at all.
+                        # So they skip the sanity checks too, and don't produce errors.
+                        query += ' WHERE unix > ?'
+                        params = (_earliest_unix_ms(last),)
+                    datas = db.execute(f'{query} ORDER BY unix', params)
 
                 for name, tsc, temp, hum, pres, dewp in datas:
                     # note: bluemaestro keeps local datetime
@@ -250,7 +266,6 @@ def measurements() -> Iterable[Res[Measurement]]:
                     tot += 1
                     if last is not None and last >= dt:
                         continue
-                    # todo for performance, pass 'last' to sqlite instead?
                     last = dt
                     new += 1
                     p = Measurement(

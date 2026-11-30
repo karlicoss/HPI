@@ -1,9 +1,11 @@
 from collections.abc import Iterator
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 import pytest
 from more_itertools import one
 
-from my.bluemaestro import Measurement, measurements
+from my.bluemaestro import Measurement, _earliest_unix_ms, measurements
 from my.core.cfg import tmp_config
 
 from .common import testdata
@@ -42,6 +44,19 @@ def test_old_db() -> None:
     assert r2.temp == 18.5
     assert r1.pressure == 1024.5
     assert r2.pressure == 1009.8
+
+
+def test_earliest_unix_ms() -> None:
+    tz = ZoneInfo('Europe/London')
+    # 2025-07-01T11:00:00.123Z
+    assert _earliest_unix_ms(datetime(2025, 7, 1, 12, 0, 0, 123000, tzinfo=tz)) == 1751367600123
+
+    # 01:30 happened twice on this day: first in BST, then an hour later in GMT
+    bst = datetime(2025, 10, 26, 1, 30, tzinfo=tz)
+    gmt = datetime(2025, 10, 26, 1, 30, fold=1, tzinfo=tz)
+    assert gmt.timestamp() - bst.timestamp() == 3600
+    # 2025-10-26T00:30:00Z
+    assert _earliest_unix_ms(bst) == _earliest_unix_ms(gmt) == 1761438600000
 
 
 @pytest.fixture(autouse=True)
