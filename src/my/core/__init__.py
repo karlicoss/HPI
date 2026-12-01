@@ -1,5 +1,9 @@
 # this file only keeps the most common & critical types/utility functions
 
+# Imported first for its side effect: it translates the legacy LOGGING_LEVEL_* variables into KLOGGY_LEVEL,
+#   which kloggy reads only once, when something first creates a logger, e.g. at import time.
+from . import logging  # noqa: F401  # isort: skip
+
 from .cfg import make_config
 from .common import Paths, get_files
 from .error import Res, notnone, unwrap
