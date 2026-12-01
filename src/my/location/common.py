@@ -54,10 +54,8 @@ def locations_to_gpx(locations: Iterable[LocationProtocol], buffer: TextIO) -> I
     try:
         import gpxpy.gpx
     except ImportError as ie:
-        from my.core.warnings import high
-
-        high("gpxpy not installed, cannot write to gpx. 'pip install gpxpy'")
-        raise ie
+        ie.add_note("gpxpy not installed, cannot write to gpx. 'pip install gpxpy'")
+        raise
 
     gpx = gpxpy.gpx.GPX()
 

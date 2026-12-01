@@ -2,13 +2,12 @@ from __future__ import annotations
 
 import shutil
 import sqlite3
+import warnings
 from collections.abc import Callable, Generator, Iterator
 from contextlib import contextmanager
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Any, Literal, assert_never, overload
-
-from . import warnings
 
 
 def sqlite_connect_immutable(db: Path | str) -> sqlite3.Connection:
@@ -72,7 +71,7 @@ def sqlite_connection(
             # for now, defensive, will see later how to do it properly
             import apsw  # type: ignore[import-not-found,unused-ignore]  # ty: ignore[import-not-found]
         except ImportError:
-            warnings.high('apsw is not installed, falling back to sqlite')
+            warnings.warn('apsw is not installed, falling back to sqlite', stacklevel=1)
         else:
             assert row_factory is None, "row_factory is not supported with apsw (yet?)"
 

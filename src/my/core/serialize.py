@@ -122,10 +122,9 @@ def _dumps_factory(**kwargs) -> Callable[[Any], str]:
     def stdlib_factory() -> Dumps | None:
         import json
 
-        from .warnings import high
-
-        high(
-            "You might want to install 'orjson' to support serialization for lots more types! If that does not work for you, you can install 'simplejson' instead"
+        warnings.warn(
+            "You might want to install 'orjson' to support serialization for lots more types! If that does not work for you, you can install 'simplejson' instead",
+            stacklevel=1,
         )
 
         def _stdlib_dumps(obj: Any) -> str:

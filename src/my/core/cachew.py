@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import warnings
 from collections.abc import Callable, Generator
 from contextlib import contextmanager
 from pathlib import Path
@@ -12,8 +13,6 @@ from typing import (
 )
 
 import platformdirs
-
-from . import warnings
 
 
 def disable_cachew() -> None:
@@ -109,8 +108,9 @@ def _mcachew_impl(cache_path=_cache_path_dflt, **kwargs):
     try:
         import cachew
     except ModuleNotFoundError:
-        warnings.high(
-            'cachew library not found. You might want to install it to speed things up. See https://github.com/karlicoss/cachew'
+        warnings.warn(
+            'cachew library not found. You might want to install it to speed things up. See https://github.com/karlicoss/cachew',
+            stacklevel=1,
         )
         return lambda orig_func: orig_func
     else:

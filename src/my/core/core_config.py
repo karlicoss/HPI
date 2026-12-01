@@ -11,7 +11,6 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import warnings as core_warnings
 from .compat import HPIDeprecationWarning
 
 try:
@@ -125,8 +124,9 @@ class Config(user_config):
                 return True
             else:  # not None
                 # fallback onto the 'enable everything', then the user will notice
-                core_warnings.medium(
-                    f"[module]: conflicting regexes '{on}' and '{off}' are set in the config. Please only use one of them."
+                warnings.warn(
+                    f"[module]: conflicting regexes '{on}' and '{off}' are set in the config. Please only use one of them.",
+                    stacklevel=1,
                 )
                 return True
 
