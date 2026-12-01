@@ -17,13 +17,14 @@ try:
 except Exception as _e:
     try:
         from my.config import common as user_config  # type: ignore[attr-defined]  # ty: ignore[missing-module-member]
-
-        warnings.high("'common' config section is deprecated. Please rename it to 'core'.")
     except Exception as _e2:
         # make it defensive, because it's pretty commonly used and would be annoying if it breaks hpi doctor etc.
         # this way it'll at least use the defaults
         # todo actually not sure if needs a warning? Perhaps it's okay without it, because the defaults are reasonable enough
         user_config = object
+    else:
+        # not in the try body, so a warnings filter that turns this into an error doesn't silently drop the user's config
+        warnings.high("'common' config section is deprecated. Please rename it to 'core'.")
 
 
 _HPI_CACHE_DIR_DEFAULT = ''
