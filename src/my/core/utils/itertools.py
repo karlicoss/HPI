@@ -13,8 +13,6 @@ from typing import TYPE_CHECKING, cast
 import more_itertools
 from decorator import decorator
 
-from .. import warnings as core_warnings
-
 
 def _identity[T, V](v: T) -> V:  # type: ignore[type-var]
     return cast(V, v)
@@ -128,7 +126,9 @@ def _warn_if_empty(func, *args, **kwargs):
     if isinstance(iterable, Sized):
         sz = len(iterable)
         if sz == 0:
-            core_warnings.medium(f"Function {func} returned empty container, make sure your config paths are correct")
+            warnings.warn(
+                f"Function {func} returned empty container, make sure your config paths are correct", stacklevel=1
+            )
         return iterable
     else:  # must be an iterator
 
@@ -138,7 +138,9 @@ def _warn_if_empty(func, *args, **kwargs):
                 yield i
                 empty = False
             if empty:
-                core_warnings.medium(f"Function {func} didn't emit any data, make sure your config paths are correct")
+                warnings.warn(
+                    f"Function {func} didn't emit any data, make sure your config paths are correct", stacklevel=1
+                )
 
         return wit()
 

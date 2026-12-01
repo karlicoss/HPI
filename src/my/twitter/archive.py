@@ -30,7 +30,6 @@ from my.core import (
     make_logger,
     stat,
 )
-from my.core import warnings as core_warnings
 from my.core.compat import HPIDeprecationWarning
 from my.core.serialize import dumps as json_dumps
 
@@ -189,8 +188,8 @@ class ZipExport:
     def __init__(self, archive_path: Path) -> None:
         self.zpath = archive_path
         if (self.zpath / 'tweets.csv').exists():
-            core_warnings.high(
-                "NOTE: CSV format (pre ~Aug 2018) isn't supported yet, this is likely not going to work."
+            warnings.warn(
+                "NOTE: CSV format (pre ~Aug 2018) isn't supported yet, this is likely not going to work.", stacklevel=1
             )
         self.old_format = False  # changed somewhere around 2020.03
         if not (self.zpath / 'Your archive.html').exists():

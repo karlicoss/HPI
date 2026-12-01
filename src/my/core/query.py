@@ -11,6 +11,7 @@ import dataclasses
 import importlib
 import inspect
 import itertools
+import warnings
 from collections.abc import Callable, Iterable, Iterator
 from datetime import datetime
 from typing import Any, NamedTuple
@@ -20,7 +21,6 @@ import more_itertools
 from . import error as err
 from .error import Res, unwrap
 from .types import is_namedtuple
-from .warnings import low
 
 type ET[T] = Res[T]
 
@@ -159,9 +159,12 @@ def _generate_order_by_func[T, U](
         else:
             # perhaps this should be removed? as errors are now silently wrapped into Unsortable
             # then again, its not strange that a src returning an error should warn, just don't cause a fatal error
-            low(f"""While creating order_by function, encountered exception '{type(obj_res)}: {obj_res}'
+            warnings.warn(
+                f"""While creating order_by function, encountered exception '{type(obj_res)}: {obj_res}'
 Value to order_by unknown, provide a 'default', filter exceptions with a 'where' predicate or
-pass 'drop_exceptions' to ignore exceptions""")
+pass 'drop_exceptions' to ignore exceptions""",
+                stacklevel=1,
+            )
             return lambda _o: None
 
     # shouldn't raise an error, as we return above if its an exception
@@ -445,9 +448,12 @@ def select[T, U](
     else:
         # assume it is already an iterable
         if not isinstance(src, Iterable):
-            low(f"""Input was neither a function, or some iterable
+            warnings.warn(
+                f"""Input was neither a function, or some iterable
 Expected 'src' to be an Iterable, but found {type(src).__name__}...
-Will attempt to call iter() on the value""")
+Will attempt to call iter() on the value""",
+                stacklevel=1,
+            )
         it = src
 
     # try/catch an explicit iter() call to making this an Iterator,
@@ -484,7 +490,7 @@ Will attempt to call iter() on the value""")
             # e.g. take this iterable and see if I've had an event in
             # the last week, else notify me to do something
             #
-            # low("""While determining order_key, encountered empty iterable.
+            # warnings.warn("""While determining order_key, encountered empty iterable.
             # Your 'src' may have been empty of the 'where' clause filtered the iterable to nothing""")
             return itr
 

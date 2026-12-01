@@ -71,8 +71,7 @@ def test_common_deprecation_as_error_propagates(tmp_path: Path) -> None:
 
         import pytest
 
-        # match anywhere: my.core.warnings may add colour codes around the message
-        warnings.filterwarnings('error', message='.*' + re.escape(deprecation))
+        warnings.filterwarnings('error', message=re.escape(deprecation))
         with pytest.raises(Warning, match=re.escape(deprecation)):
             import_module('my.core.core_config')
 

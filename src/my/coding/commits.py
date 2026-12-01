@@ -9,6 +9,7 @@ REQUIRES = [
 ]
 
 import shutil
+import warnings
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -18,7 +19,6 @@ from typing import cast
 
 from my.core import make_config, make_logger
 from my.core.cachew import cache_dir, mcachew
-from my.core.warnings import high
 
 from my.config import commits as user_config  # isort: skip
 
@@ -36,7 +36,7 @@ def config() -> commits_cfg:
     res = make_config(commits_cfg)
     if res.emails is None and res.names is None:
         # todo error policy? throw/warn/ignore
-        high("Set either 'emails' or 'names', otherwise you'll get no commits")
+        warnings.warn("Set either 'emails' or 'names', otherwise you'll get no commits", stacklevel=1)
     return res
 
 
@@ -141,9 +141,9 @@ def canonical_name(repo: Path) -> str:
 def _fd_path() -> str:
     # todo move it to core
     fd_path: str | None = shutil.which("fdfind") or shutil.which("fd-find") or shutil.which("fd")
-    if fd_path is None:
-        high("my.coding.commits requires 'fd' to be installed, See https://github.com/sharkdp/fd#installation")
-    assert fd_path is not None
+    assert fd_path is not None, (
+        "my.coding.commits requires 'fd' to be installed, see https://github.com/sharkdp/fd#installation"
+    )
     return fd_path
 
 

@@ -7,6 +7,7 @@ from __future__ import annotations
 # todo not sure if belongs to 'core'. It's certainly 'more' core than actual modules, but still not essential
 # NOTE: this file is meant to be importable without Pandas installed
 import dataclasses
+import warnings
 from collections.abc import Callable, Iterable, Iterator
 from datetime import datetime, timezone
 from pprint import pformat
@@ -18,7 +19,6 @@ from typing import (
 
 from decorator import decorator
 
-from . import warnings
 from .error import Res, error_to_json, extract_error_datetime
 from .logging import make_logger
 from .types import Json, asdict
@@ -132,12 +132,12 @@ def check_dataframe[FuncT: Callable[..., DataFrameT]](
     try:
         for col, data in df.reset_index().items():
             for w in _check_dateish(data):
-                warnings.low(f"{tag}, column '{col}': {w}")
+                warnings.warn(f"{tag}, column '{col}': {w}", stacklevel=1)
     except Exception as e:
         logger.exception(e)
     try:
         for w in check_error_column(df, policy=error_col_policy):
-            warnings.low(f"{tag}, {w}")
+            warnings.warn(f"{tag}, {w}", stacklevel=1)
     except Exception as e:
         logger.exception(e)
     return df

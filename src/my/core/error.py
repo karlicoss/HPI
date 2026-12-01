@@ -7,13 +7,13 @@ from __future__ import annotations
 
 import re
 import traceback
+import warnings
 from collections.abc import Callable, Iterable, Iterator
 from datetime import date, datetime
 from itertools import tee
 from typing import Any, Literal, cast
 
 from .types import Json
-from .warnings import medium
 
 type ResT[T, E: Exception] = T | E
 
@@ -55,7 +55,7 @@ def warn_exceptions[T](itr: Iterable[Res[T]], warn_func: Callable[[Exception], N
 
         def _warn_func(e: Exception) -> None:
             # TODO: print traceback? but user could always --raise-exceptions as well
-            medium(str(e))
+            warnings.warn(str(e), stacklevel=1)
 
         warn_func = _warn_func
 

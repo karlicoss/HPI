@@ -11,6 +11,7 @@ import functools
 import json
 import pprint
 import sys
+import warnings
 from collections import defaultdict
 from collections.abc import Iterator, Mapping
 from pathlib import Path
@@ -20,7 +21,6 @@ import click
 from more_itertools import seekable
 
 from .serialize import dumps
-from .warnings import medium
 
 type DenyMap = Mapping[str, set[Any]]
 
@@ -42,7 +42,7 @@ class DenyList[T]:
 
     def _load(self) -> None:
         if not self.file.exists():
-            medium(f"denylist file {self.file} does not exist")
+            warnings.warn(f"denylist file {self.file} does not exist", stacklevel=1)
             return
 
         deny_map: DenyMap = defaultdict(set)
@@ -61,7 +61,7 @@ class DenyList[T]:
 
     def write(self) -> None:
         if not self._deny_raw_list:
-            medium("no denylist data to write")
+            warnings.warn("no denylist data to write", stacklevel=1)
             return
         self.file.write_text(json.dumps(self._deny_raw_list))
 
