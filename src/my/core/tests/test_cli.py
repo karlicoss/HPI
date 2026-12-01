@@ -176,11 +176,15 @@ def test_debug_in_process_workers(
     stderr = _query_workerlog(tmp_path=tmp_path, monkeypatch=monkeypatch, args=args, env=env, init_hook=None)
 
     lines = _worker_lines(stderr)
+    main_line = re.search(r'DEBUG .* my\.workerlog .*\] main process \d+', stderr)
     if shown:
         assert len(lines) == 2, stderr
         assert all(pid != parent for pid, parent in lines)
+        # workers inherit the environment, so also check the main process, which reads it first
+        assert main_line is not None, stderr
     else:
         assert lines == [], stderr
+        assert main_line is None, stderr
 
     # once from the main process, rather than again from each worker
     expected_warnings = sum(name.startswith('LOGGING_LEVEL_') for name in env)
