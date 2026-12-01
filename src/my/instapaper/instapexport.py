@@ -8,6 +8,7 @@ REQUIRES = [
     'instapexport @ git+https://github.com/karlicoss/instapexport',
 ]
 
+import warnings
 from abc import ABC, abstractmethod
 from collections.abc import Iterable, Sequence
 from pathlib import Path
@@ -15,7 +16,8 @@ from typing import cast
 
 from instapexport import dal
 
-from my.core import Paths, Stats, get_files, stat, warnings
+from my.core import Paths, Stats, get_files, stat
+from my.core.compat import HPIDeprecationWarning
 
 
 class Config(ABC):
@@ -36,8 +38,10 @@ def make_config() -> Config:
 
         return combined_config()
 
-    warnings.high(
-        'The flat Instapaper config is deprecated. Use my.config.instapaper.instapexport.export_path instead.'
+    warnings.warn(
+        'The flat Instapaper config is deprecated. Use my.config.instapaper.instapexport.export_path instead.',
+        HPIDeprecationWarning,
+        skip_file_prefixes=(__file__,),
     )
     return cast(Config, user_config())
 

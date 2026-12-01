@@ -6,6 +6,7 @@ import pytest
 import my.config
 import my.pinboard.pinbexport as pinboard
 from my.core import __NOT_HPI_MODULE__  # noqa: F401
+from my.core.compat import HPIDeprecationWarning
 
 
 @pytest.mark.parametrize('setting', ['export_path', 'export_dir', 'both'])
@@ -25,6 +26,6 @@ def test_flat_config(
             export_path = expected
 
     monkeypatch.setattr(my.config, 'pinboard', user_config)
-    with pytest.warns(UserWarning, match=r'Use my\.config\.pinboard\.pinbexport\.export_path') as caught:
+    with pytest.warns(HPIDeprecationWarning, match=r'Use my\.config\.pinboard\.pinbexport\.export_path') as caught:
         assert list(pinboard.inputs()) == [expected]
     assert len(caught) == 1

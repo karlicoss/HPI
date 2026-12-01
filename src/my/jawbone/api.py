@@ -7,6 +7,7 @@ Reads ``sleeps.json``, ``phases.json``, and ``graphs/<xid>.png`` from ``my.confi
 from __future__ import annotations
 
 import json
+import warnings
 from collections.abc import Iterable
 from datetime import UTC, date, datetime, time
 from functools import cache
@@ -16,7 +17,8 @@ from zoneinfo import ZoneInfo
 
 from more_itertools import bucket
 
-from my.core import Json, Res, Stats, make_logger, stat, warnings
+from my.core import Json, Res, Stats, make_logger, stat
+from my.core.compat import HPIDeprecationWarning
 from my.core.error import extract_error_datetime, set_error_datetime
 from my.core.pandas import DataFrameT
 
@@ -30,7 +32,11 @@ class config:
         path = getattr(self, 'export_dir', None)
         if path is None:
             raise AttributeError('my.config.jawbone.export_path is not configured', name='export_path', obj=self)
-        warnings.high('my.config.jawbone.export_dir is deprecated; rename it to my.config.jawbone.export_path')
+        warnings.warn(
+            'my.config.jawbone.export_dir is deprecated; rename it to my.config.jawbone.export_path',
+            HPIDeprecationWarning,
+            skip_file_prefixes=(__file__,),
+        )
         return cast(Path | str, path)
 
 

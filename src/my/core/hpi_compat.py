@@ -8,13 +8,14 @@ from __future__ import annotations
 import os
 import pkgutil
 import sys
+import warnings
 from collections.abc import MutableSequence, Sequence
 from importlib import import_module
 from importlib.util import find_spec
 from pathlib import Path
 from typing import Any
 
-from . import warnings
+from .compat import HPIDeprecationWarning
 
 
 def handle_legacy_import(
@@ -57,12 +58,13 @@ def handle_legacy_import(
         value = getattr(import_module(legacy_module_name), name)
         # Click sets this while completing commands; suppress warnings without caching the lookup.
         if '_HPI_COMPLETE' not in os.environ:
-            warnings.high(
+            warnings.warn(
                 f'''\
 importing {parent_module_name} is DEPRECATED! \
-Instead, import from {parent_module_name}.{legacy_submodule_name} or {parent_module_name}.all \
-See https://github.com/karlicoss/HPI/blob/master/doc/MODULE_DESIGN.org#allpy for more info.
-'''
+Instead, import from {parent_module_name}.{legacy_submodule_name} or {parent_module_name}.all. \
+See https://github.com/karlicoss/HPI/blob/master/doc/MODULE_DESIGN.org#allpy for more info.''',
+                HPIDeprecationWarning,
+                skip_file_prefixes=(__file__,),
             )
         return value
 

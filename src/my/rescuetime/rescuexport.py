@@ -9,6 +9,7 @@ REQUIRES = [
 ]
 
 import json
+import warnings
 from abc import ABC, abstractmethod
 from collections.abc import Generator, Iterable, Sequence
 from contextlib import contextmanager
@@ -21,9 +22,10 @@ from typing import cast
 from more_itertools import split_when
 from rescuexport import dal
 
-from my.core import Paths, Res, Stats, get_files, make_logger, stat, warnings
+from my.core import Paths, Res, Stats, get_files, make_logger, stat
 from my.core.cachew import disabled_cachew, mcachew
 from my.core.cfg import tmp_config
+from my.core.compat import HPIDeprecationWarning
 from my.core.error import split_errors
 from my.core.pandas import DataFrameT, as_dataframe
 
@@ -48,7 +50,11 @@ def make_config() -> Config:
 
         return combined_config()
 
-    warnings.high('The flat RescueTime config is deprecated. Use my.config.rescuetime.rescuexport.export_path instead.')
+    warnings.warn(
+        'The flat RescueTime config is deprecated. Use my.config.rescuetime.rescuexport.export_path instead.',
+        HPIDeprecationWarning,
+        skip_file_prefixes=(__file__,),
+    )
     return cast(Config, user_config())
 
 

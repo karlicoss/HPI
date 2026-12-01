@@ -62,9 +62,15 @@ if not TYPE_CHECKING:
     # Keep this hook under if not TYPE_CHECKING so type checkers still reject legacy imports.
     def __getattr__(name: str) -> object:
         if name == 'PathIsh':
-            from . import warnings
+            import warnings
 
-            warnings.high('my.core.PathIsh is deprecated; use pathlib.Path | str instead', stacklevel=2)
+            from .compat import HPIDeprecationWarning
+
+            warnings.warn(
+                'my.core.PathIsh is deprecated; use pathlib.Path | str instead',
+                HPIDeprecationWarning,
+                skip_file_prefixes=(__file__,),
+            )
             return Path | str
         raise AttributeError(f'module {__name__!r} has no attribute {name!r}')
 

@@ -1,5 +1,5 @@
 '''
-Contains backwards compatibility helpers for different python versions, plus the warning category HPI passes to `deprecated`.
+Contains backwards compatibility helpers for different python versions, plus the warning category for HPI's deprecations.
 If something is relevant to HPI itself, please put it in .hpi_compat instead
 '''
 
@@ -13,7 +13,9 @@ else:
 
 class HPIDeprecationWarning(FutureWarning):
     """
-    Warning category for deprecated HPI APIs, used as `@deprecated(..., category=HPIDeprecationWarning)`.
+    Warning category for deprecated HPI APIs, used as `@deprecated(..., category=HPIDeprecationWarning)`,
+      or as `warnings.warn(..., HPIDeprecationWarning, skip_file_prefixes=(__file__,))`,
+      so that the warning points at the first caller outside the module emitting it.
 
     Python hides the default `DeprecationWarning` unless the deprecated call comes from `__main__`,
       so users would not see it when the caller is an overlay module or a library such as Promnesia.
