@@ -8,13 +8,15 @@ REQUIRES = [
     'pockexport @ git+https://github.com/karlicoss/pockexport',
 ]
 
+import warnings
 from abc import ABC, abstractmethod
 from collections.abc import Iterable, Sequence
 from typing import TYPE_CHECKING, cast
 
 from pockexport import dal
 
-from my.core import Paths, Stats, get_files, stat, warnings
+from my.core import Paths, Stats, get_files, stat
+from my.core.compat import HPIDeprecationWarning
 
 
 class Config(ABC):
@@ -35,7 +37,11 @@ def make_config() -> Config:
 
         return combined_config()
 
-    warnings.high('The flat Pocket config is deprecated. Use my.config.pocket.pockexport.export_path instead.')
+    warnings.warn(
+        'The flat Pocket config is deprecated. Use my.config.pocket.pockexport.export_path instead.',
+        HPIDeprecationWarning,
+        skip_file_prefixes=(__file__,),
+    )
     return cast(Config, user_config())
 
 

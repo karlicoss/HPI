@@ -4,6 +4,7 @@ import pytest
 
 from my.core import __NOT_HPI_MODULE__  # noqa: F401
 from my.core.cfg import tmp_config
+from my.core.compat import HPIDeprecationWarning
 from my.hypothesis.hypexport import inputs
 
 
@@ -28,6 +29,6 @@ def test_override_config_via_old_module_name(*, tmp_path: Path) -> None:
     with tmp_config(modules='my.hypothesis', config=nested):
         assert list(inputs()) == [nested_file]
         with tmp_config(modules='my.hypothesis', config=flat):
-            with pytest.warns(UserWarning, match=r'Use my\.config\.hypothesis\.hypexport\.export_path'):
+            with pytest.warns(HPIDeprecationWarning, match=r'Use my\.config\.hypothesis\.hypexport\.export_path'):
                 assert list(inputs()) == [flat_file]
         assert list(inputs()) == [nested_file]

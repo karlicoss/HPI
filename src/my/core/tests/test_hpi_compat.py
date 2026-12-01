@@ -246,6 +246,34 @@ def test_legacy_from_and_star_imports_follow_provider_exports(
     _run(tmp_path, check, pythonpath=[root], package=package, explicit_all=explicit_all)
 
 
+def test_legacy_import_warning_points_at_the_import(tmp_path: Path, legacy_package: tuple[str, str, Path]) -> None:
+    """
+    The deprecation warning points at the legacy import itself, also when another module does it, e.g. an all.py,
+      rather than at whoever imports that module.
+    """
+    package, _, root = legacy_package
+    importer = root.joinpath(*package.split('.'), 'all.py')
+    importer.write_text(f'from {package} import records\n')
+    user = tmp_path / 'user' / 'user_code.py'
+    user.parent.mkdir()
+    user.write_text(f'from {package} import records\nimport {package}.all\n')
+
+    def check(*, user: str, importer: str) -> None:
+        import importlib
+        import warnings
+
+        from my.core.compat import HPIDeprecationWarning
+
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter('always')
+            importlib.import_module('user_code')
+        # from-imports look the name up twice, in importlib's _handle_fromlist and in the import statement itself
+        locations = list(dict.fromkeys((w.category, w.filename, w.lineno) for w in caught))
+        assert locations == [(HPIDeprecationWarning, user, 1), (HPIDeprecationWarning, importer, 1)], locations
+
+    _run(tmp_path, check, pythonpath=[root, user.parent], user=str(user), importer=str(importer))
+
+
 def test_legacy_exports_remain_visible_to_cli_discovery(tmp_path: Path, legacy_package: tuple[str, str, Path]) -> None:
     """HPI must find forwarded functions both by explicit query name and by automatic provider discovery."""
     package, provider, root = legacy_package

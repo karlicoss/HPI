@@ -36,13 +36,67 @@ def test_deprecated_uses_hpi_category() -> None:
     assert bare == []
 
 
+def _call_name(node: ast.Call) -> str | None:
+    func = node.func
+    if isinstance(func, ast.Attribute):
+        return func.attr
+    if isinstance(func, ast.Name):
+        return func.id
+    return None
+
+
+def _message_text(node: ast.Call) -> str:
+    """
+    Literal text of the call's first argument, including the literal parts of an f-string.
+    """
+    if len(node.args) == 0:
+        return ''
+    return ''.join(n.value for n in ast.walk(node.args[0]) if isinstance(n, ast.Constant) and isinstance(n.value, str))
+
+
+def test_deprecation_warnings_use_hpi_category() -> None:
+    """
+    Every warning in HPI saying something is deprecated must be an `HPIDeprecationWarning`,
+      e.g. `warnings.warn(..., HPIDeprecationWarning)`, so users can filter all of them in one place.
+    """
+    my_root = Path(__file__).parents[2]
+    found = 0
+    other: list[str] = []
+    for path in sorted(my_root.rglob('*.py')):
+        if 'tests' in path.relative_to(my_root).parts:
+            # e.g. pytest.warns(match=...) and filterwarnings markers mention deprecations too
+            continue
+        # Parse bytes so the source encoding doesn't depend on the locale (e.g. cp1252 on Windows).
+        for node in ast.walk(ast.parse(path.read_bytes())):
+            if not isinstance(node, ast.Call):
+                continue
+            name = _call_name(node)
+            if name not in {'warn', 'low', 'medium', 'high'}:
+                continue
+            if 'deprecat' not in _message_text(node).lower():
+                continue
+            found += 1
+            categories = [*node.args[1:2], *(kw.value for kw in node.keywords if kw.arg == 'category')]
+            # either a bare name or an attribute, e.g. compat.HPIDeprecationWarning
+            names = [
+                c.id if isinstance(c, ast.Name) else c.attr if isinstance(c, ast.Attribute) else None
+                for c in categories
+            ]
+            if HPIDeprecationWarning.__name__ not in names:
+                other.append(f'{path.relative_to(my_root.parent)}:{node.lineno}')
+    assert found > 0
+    assert other == []
+
+
 def test_legacy_pathish_imports() -> None:
     """Old annotations and isinstance checks keep working, with warnings at the importing code."""
-    with pytest.warns(UserWarning, match=r'my\.core\.PathIsh is deprecated; use pathlib.Path \| str') as core_warnings:
+    with pytest.warns(
+        HPIDeprecationWarning, match=r'my\.core\.PathIsh is deprecated; use pathlib.Path \| str'
+    ) as core_warnings:
         from my.core import PathIsh  # type: ignore[attr-defined]  # ty: ignore[missing-module-member]
 
     with pytest.warns(
-        UserWarning, match=r'my\.core\.common\.PathIsh is deprecated; use pathlib.Path \| str'
+        HPIDeprecationWarning, match=r'my\.core\.common\.PathIsh is deprecated; use pathlib.Path \| str'
     ) as common_warnings:
         from my.core.common import PathIsh as CommonPathIsh  # type: ignore[attr-defined]  # ty: ignore[missing-module-member]
 

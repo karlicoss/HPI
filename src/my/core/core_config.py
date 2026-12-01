@@ -6,11 +6,13 @@ from __future__ import annotations
 
 import re
 import tempfile
+import warnings
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import warnings
+from . import warnings as core_warnings
+from .compat import HPIDeprecationWarning
 
 try:
     from my.config import core as user_config  # type: ignore[attr-defined]  # ty: ignore[missing-module-member]
@@ -24,7 +26,11 @@ except Exception as _e:
         user_config = object
     else:
         # not in the try body, so a warnings filter that turns this into an error doesn't silently drop the user's config
-        warnings.high("'common' config section is deprecated. Please rename it to 'core'.")
+        warnings.warn(
+            "'common' config section is deprecated. Please rename it to 'core'.",
+            HPIDeprecationWarning,
+            skip_file_prefixes=(__file__,),
+        )
 
 
 _HPI_CACHE_DIR_DEFAULT = ''
@@ -119,7 +125,7 @@ class Config(user_config):
                 return True
             else:  # not None
                 # fallback onto the 'enable everything', then the user will notice
-                warnings.medium(
+                core_warnings.medium(
                     f"[module]: conflicting regexes '{on}' and '{off}' are set in the config. Please only use one of them."
                 )
                 return True

@@ -8,7 +8,8 @@ from typing import TYPE_CHECKING
 # a plain import rather than a wrapper, so that hpikit's warnings stay attributed to the caller, e.g. a module's inputs()
 from hpikit.paths import Paths, get_files  # noqa: F401
 
-from . import warnings
+# not used here, but kept for the wildcard exports below, where `warnings` has always meant my.core.warnings
+from . import warnings  # noqa: F401
 
 
 # https://stackoverflow.com/a/5192374/706389
@@ -81,7 +82,15 @@ if not TYPE_CHECKING:
     # Keep this hook under if not TYPE_CHECKING so type checkers still reject legacy imports.
     def __getattr__(name: str) -> object:
         if name == 'PathIsh':
-            warnings.high('my.core.common.PathIsh is deprecated; use pathlib.Path | str instead', stacklevel=2)
+            import warnings
+
+            from .compat import HPIDeprecationWarning
+
+            warnings.warn(
+                'my.core.common.PathIsh is deprecated; use pathlib.Path | str instead',
+                HPIDeprecationWarning,
+                skip_file_prefixes=(__file__,),
+            )
             return Path | str
         raise AttributeError(f'module {__name__!r} has no attribute {name!r}')
 

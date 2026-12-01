@@ -1,7 +1,11 @@
-from my.core.warnings import high
+import warnings
+
+from my.core.compat import HPIDeprecationWarning
 
 from .fallback.via_home import *
 
-high(
-    "my.location.home is deprecated, use my.location.fallback.via_home instead, or estimate locations using the higher-level my.location.fallback.all.estimate_location"
+warnings.warn(
+    "my.location.home is deprecated, use my.location.fallback.via_home instead, or estimate locations using the higher-level my.location.fallback.all.estimate_location",
+    HPIDeprecationWarning,
+    skip_file_prefixes=(__file__,),
 )

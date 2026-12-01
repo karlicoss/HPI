@@ -5,6 +5,7 @@ Converts IP addresses provided by my.location.ip to estimated locations
 REQUIRES = ["ipgeocache @ git+https://github.com/purarue/ipgeocache"]
 
 
+import warnings
 from bisect import bisect_left
 from collections.abc import Iterator
 from dataclasses import dataclass
@@ -13,7 +14,7 @@ from functools import lru_cache
 
 from my.config import location
 from my.core import Stats, make_config, make_logger
-from my.core.warnings import medium
+from my.core.compat import HPIDeprecationWarning
 
 
 @dataclass
@@ -54,7 +55,11 @@ def fallback_locations() -> Iterator[FallbackLocation]:
 
 # for compatibility with my.location.via_ip, this shouldn't be used by other modules
 def locations() -> Iterator[Location]:
-    medium("locations is deprecated, should use fallback_locations or estimate_location")
+    warnings.warn(
+        "locations is deprecated, should use fallback_locations or estimate_location",
+        HPIDeprecationWarning,
+        skip_file_prefixes=(__file__,),
+    )
     yield from map(FallbackLocation.to_location, fallback_locations())
 
 

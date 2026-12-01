@@ -8,6 +8,7 @@ REQUIRES = ['datetype']
 
 import html
 import json  # hmm interesting enough, orjson didn't give much speedup here?
+import warnings
 from abc import ABC, abstractmethod
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
@@ -28,8 +29,9 @@ from my.core import (
     get_files,
     make_logger,
     stat,
-    warnings,
 )
+from my.core import warnings as core_warnings
+from my.core.compat import HPIDeprecationWarning
 from my.core.serialize import dumps as json_dumps
 
 from .common import TweetId, permalink
@@ -60,8 +62,10 @@ def make_config() -> config:
             except ImportError:
                 raise ie  # raise the original exception.. must be something else  # noqa: B904
             else:
-                warnings.high(
-                    'my.config.twitter is deprecated! Please rename it to my.config.twitter_archive in your config'
+                warnings.warn(
+                    'my.config.twitter is deprecated! Please rename it to my.config.twitter_archive in your config',
+                    HPIDeprecationWarning,
+                    skip_file_prefixes=(__file__,),
                 )
     ##
 
@@ -185,7 +189,9 @@ class ZipExport:
     def __init__(self, archive_path: Path) -> None:
         self.zpath = archive_path
         if (self.zpath / 'tweets.csv').exists():
-            warnings.high("NOTE: CSV format (pre ~Aug 2018) isn't supported yet, this is likely not going to work.")
+            core_warnings.high(
+                "NOTE: CSV format (pre ~Aug 2018) isn't supported yet, this is likely not going to work."
+            )
         self.old_format = False  # changed somewhere around 2020.03
         if not (self.zpath / 'Your archive.html').exists():
             self.old_format = True

@@ -6,6 +6,7 @@ import pytest
 import my.config
 import my.instapaper.instapexport as provider
 from my.core import __NOT_HPI_MODULE__  # noqa: F401
+from my.core.compat import HPIDeprecationWarning
 
 
 def test_config_migration(*, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -18,12 +19,12 @@ def test_config_migration(*, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) ->
         export_path = old_export
 
     monkeypatch.setattr(my.config, 'instapaper', flat)
-    with pytest.warns(UserWarning, match=r'Use my\.config\.instapaper\.instapexport\.export_path'):
+    with pytest.warns(HPIDeprecationWarning, match=r'Use my\.config\.instapaper\.instapexport\.export_path'):
         config = provider.make_config()
     assert config.export_path == old_export
 
     monkeypatch.delattr(flat, 'export_path')
-    with pytest.warns(UserWarning, match='instapexport'), pytest.raises(AttributeError, match='export_path'):
+    with pytest.warns(HPIDeprecationWarning, match='instapexport'), pytest.raises(AttributeError, match='export_path'):
         provider.inputs()
 
     class nested:

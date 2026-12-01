@@ -1,7 +1,13 @@
 REQUIRES = ["ipgeocache @ git+https://github.com/purarue/ipgeocache"]
 
-from my.core.warnings import high
+import warnings
+
+from my.core.compat import HPIDeprecationWarning
 
 from .fallback.via_ip import *
 
-high("my.location.via_ip is deprecated, use my.location.fallback.via_ip instead")
+warnings.warn(
+    "my.location.via_ip is deprecated, use my.location.fallback.via_ip instead",
+    HPIDeprecationWarning,
+    skip_file_prefixes=(__file__,),
+)

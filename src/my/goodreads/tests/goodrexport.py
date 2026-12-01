@@ -5,6 +5,7 @@ import pytest
 import my.config
 import my.goodreads.goodrexport as provider
 from my.core import __NOT_HPI_MODULE__  # noqa: F401
+from my.core.compat import HPIDeprecationWarning
 
 
 @pytest.mark.filterwarnings('error:The flat Goodreads config is deprecated')
@@ -17,7 +18,7 @@ def test_goodrexport_config(*, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) 
         export_path = shelf
 
     monkeypatch.setattr(my.config, 'goodreads', flat)
-    with pytest.warns(UserWarning, match=r'Use my\.config\.goodreads\.goodrexport\.export_path'):
+    with pytest.warns(HPIDeprecationWarning, match=r'Use my\.config\.goodreads\.goodrexport\.export_path'):
         assert list(provider.inputs()) == [shelf]
 
     class nested:
