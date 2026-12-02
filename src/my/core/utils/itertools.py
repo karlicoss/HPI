@@ -13,6 +13,8 @@ from typing import TYPE_CHECKING, cast
 import more_itertools
 from decorator import decorator
 
+from ..error import warn_at_definition
+
 
 def _identity[T, V](v: T) -> V:  # type: ignore[type-var]
     return cast(V, v)
@@ -122,12 +124,13 @@ def _warn_if_empty(func, *args, **kwargs):
     # the downside is that it would start advancing the generator right after it's created
     # , which can be somewhat confusing
     iterable = func(*args, **kwargs)
+    name = f'{func.__module__}.{func.__qualname__}'
 
     if isinstance(iterable, Sized):
         sz = len(iterable)
         if sz == 0:
-            warnings.warn(
-                f"Function {func} returned empty container, make sure your config paths are correct", stacklevel=1
+            warn_at_definition(
+                func, f"Function {name} returned empty container, make sure your config paths are correct"
             )
         return iterable
     else:  # must be an iterator
@@ -138,8 +141,8 @@ def _warn_if_empty(func, *args, **kwargs):
                 yield i
                 empty = False
             if empty:
-                warnings.warn(
-                    f"Function {func} didn't emit any data, make sure your config paths are correct", stacklevel=1
+                warn_at_definition(
+                    func, f"Function {name} didn't emit any data, make sure your config paths are correct"
                 )
 
         return wit()
@@ -154,6 +157,7 @@ else:
 
 
 def test_warn_if_empty_iterator() -> None:
+    import linecache
     from typing import assert_type
 
     @warn_if_empty
@@ -179,8 +183,17 @@ def test_warn_if_empty_iterator() -> None:
         assert list(res2) == []
         assert len(w) == 1
 
+    [warning] = w
+    assert str(warning.message) == (
+        f"Function {__name__}.test_warn_if_empty_iterator.<locals>.empty didn't emit any data, make sure your config paths are correct"
+    )
+    # points at the decorated function rather than at warn_if_empty
+    assert warning.filename == __file__
+    assert linecache.getline(warning.filename, warning.lineno).strip() == '@warn_if_empty'
+
 
 def test_warn_if_empty_list() -> None:
+    import linecache
     from typing import assert_type
 
     ll = [1, 2, 3]
@@ -206,6 +219,13 @@ def test_warn_if_empty_list() -> None:
         assert_type(res2, list[str])
         assert isinstance(res2, list)
         assert res2 == []
+
+    [warning] = w
+    assert str(warning.message) == (
+        f"Function {__name__}.test_warn_if_empty_list.<locals>.empty returned empty container, make sure your config paths are correct"
+    )
+    assert warning.filename == __file__
+    assert linecache.getline(warning.filename, warning.lineno).strip() == '@warn_if_empty'
 
 
 def test_warn_if_empty_unsupported() -> None:

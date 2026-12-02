@@ -41,7 +41,7 @@ def import_source[T, F: Callable[..., Iterator[Any]]](
                 yield from res
             except (ImportError, AttributeError) as err:
                 from . import core_config as CC
-                from .error import warn_my_config_import_error
+                from .error import warn_at_definition, warn_my_config_import_error
 
                 suppressed_in_conf = False
                 if module_name is not None and CC.config._is_module_active(module_name) is False:
@@ -49,21 +49,19 @@ def import_source[T, F: Callable[..., Iterator[Any]]](
                 if not suppressed_in_conf:
                     qualname: str = getattr(factory_func, '__qualname__')
 
+                    # point at the decorated function rather than here, since that's the source that failed
                     if module_name is None:
-                        warnings.warn(
-                            f"Module {qualname} could not be imported, or isn't configured properly", stacklevel=1
+                        warn_at_definition(
+                            factory_func, f"Module {qualname} could not be imported, or isn't configured properly"
                         )
                     else:
-                        warnings.warn(
-                            f"Module {module_name} ({qualname}) could not be imported, or isn't configured properly",
-                            stacklevel=1,
-                        )
-                        warnings.warn(
-                            f"""If you don't want to use this module, to hide this message, add '{module_name}' to your core config disabled_modules in your config, like:
+                        warn_at_definition(
+                            factory_func,
+                            f"""Module {module_name} ({qualname}) could not be imported, or isn't configured properly.
+If you don't want to use this module, to hide this message, add '{module_name}' to your core config disabled_modules in your config, like:
 
 class core:
     disabled_modules = [{module_name!r}]""",
-                            stacklevel=1,
                         )
                     # try to check if this is a config error or based on dependencies not being installed
                     if isinstance(err, (ImportError, AttributeError)):
@@ -80,3 +78,44 @@ class core:
         return wrapper  # type: ignore[return-value]  # ty: ignore[invalid-explicit-return]  # I think not possible to make it consistent since F is dependent on T?
 
     return decorator
+
+
+def test_import_source_warning() -> None:
+    import linecache
+
+    @import_source()
+    def failing() -> Iterator[int]:
+        raise ImportError("pretend the source isn't installed")
+
+    with warnings.catch_warnings(record=True) as w:
+        warnings.simplefilter('always')
+        assert list(failing()) == []
+
+    [warning] = w
+    assert str(warning.message) == (
+        "Module test_import_source_warning.<locals>.failing could not be imported, or isn't configured properly"
+    )
+    # points at the decorated function rather than at import_source
+    assert warning.filename == __file__
+    assert linecache.getline(warning.filename, warning.lineno).strip() == '@import_source()'
+
+    @import_source(module_name='my.test_import_source_missing')
+    def failing_module() -> Iterator[int]:
+        raise ImportError("pretend the source isn't installed")
+
+    with warnings.catch_warnings(record=True) as w:
+        warnings.simplefilter('always')
+        assert list(failing_module()) == []
+
+    # a single warning, with the hint on how to disable the module
+    [warning] = w
+    message = str(warning.message)
+    assert message.startswith(
+        "Module my.test_import_source_missing (test_import_source_warning.<locals>.failing_module) could not be imported"
+    )
+    assert "disabled_modules = ['my.test_import_source_missing']" in message
+    assert warning.filename == __file__
+    assert (
+        linecache.getline(warning.filename, warning.lineno).strip()
+        == "@import_source(module_name='my.test_import_source_missing')"
+    )
