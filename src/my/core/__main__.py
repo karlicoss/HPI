@@ -24,7 +24,7 @@ import kloggy
 import kloggy.warnings
 
 from .discovery_pure import HPIModule, module_by_name
-from .error import warn_my_config_import_error
+from .error import _config_import_hint
 from .stats import get_stats, quick_stats
 from .util import modules
 
@@ -347,10 +347,12 @@ def modules_check(*, verbose: bool, list_all: bool, quick: bool, for_modules: li
         except Exception as e:
             # todo more specific command?
             error(f'{click.style("FAIL", fg="red")}: {m:<50} loading failed{vw}')
-            # check that this is an import error in particular, not because
-            # of a ModuleNotFoundError because some dependency wasn't installed
+            # e.g. a dependency that isn't installed, or a missing section in the config
             if isinstance(e, (ImportError, AttributeError)):
-                warn_my_config_import_error(e)
+                eprint(indent(f'{type(e).__name__}: {e}'))
+                hint = _config_import_hint(e, module_name=m)
+                if hint is not None:
+                    eprint(indent(click.style(hint, fg='yellow')))
             if verbose:
                 tb(e)
             continue
