@@ -119,3 +119,22 @@ def test_legacy_mcachew_call() -> None:
 
     assert list(values()) == [1, 2]
     assert caught.pop(HPIDeprecationWarning).filename == __file__
+
+
+@pytest.mark.parametrize('name', ['low', 'medium', 'high'])
+def test_legacy_core_warnings_helpers(name: str) -> None:
+    """The deprecated `my.core.warnings` helpers still warn, and both warnings point at the caller."""
+    import warnings
+
+    from my.core import warnings as core_warnings
+
+    helper = getattr(core_warnings, name)
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter('always')
+        helper('some note')
+    assert [(w.category, w.filename) for w in caught] == [
+        (HPIDeprecationWarning, __file__),
+        (UserWarning, __file__),
+    ], caught
+    assert f'my.core.warnings.{name} is deprecated' in str(caught[0].message)
+    assert caught[0].lineno == caught[1].lineno

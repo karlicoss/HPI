@@ -1,8 +1,7 @@
 '''
-A helper to make warnings a bit more visible.
-TODO ideally would be great to replace with some existing solution, or find a better way,
-since who looks at the terminal output?
-E.g. would be nice to propagate the warnings in the UI (it's even a subclass of Exception!)
+Deprecated helpers to make warnings a bit more visible, by colouring them on a terminal.
+HPI itself no longer uses them: it calls `warnings.warn()` directly, with `HPIDeprecationWarning` for deprecations.
+Under `hpi`, `kloggy.warnings.setup()` colours all warnings anyway.
 '''
 
 from __future__ import annotations
@@ -12,6 +11,8 @@ import warnings
 from typing import TYPE_CHECKING
 
 import click
+
+from .compat import HPIDeprecationWarning, deprecated
 
 
 def _colorize(x: str, color: str | None = None) -> str:
@@ -28,30 +29,36 @@ def _colorize(x: str, color: str | None = None) -> str:
 
 def _warn(message: str, *args, color: str | None = None, **kwargs) -> None:
     stacklevel = kwargs.get('stacklevel', 1)
-    kwargs['stacklevel'] = stacklevel + 2  # +1 for this function, +1 for medium/high wrapper
+    # +1 for this function, +1 for low/medium/high, +1 for their @deprecated wrapper
+    kwargs['stacklevel'] = stacklevel + 3
     warnings.warn(_colorize(message, color=color), *args, **kwargs)
 
 
+@deprecated(
+    'my.core.warnings.low is deprecated; use warnings.warn() or a logger instead', category=HPIDeprecationWarning
+)
 def low(message: str, *args, **kwargs) -> None:
     # kwargs['color'] = 'grey' # eh, grey is way too pale
     _warn(message, *args, **kwargs)
 
 
+@deprecated(
+    'my.core.warnings.medium is deprecated; use warnings.warn() or a logger instead', category=HPIDeprecationWarning
+)
 def medium(message: str, *args, **kwargs) -> None:
     kwargs['color'] = 'yellow'
     _warn(message, *args, **kwargs)
 
 
+@deprecated(
+    'my.core.warnings.high is deprecated; use warnings.warn() or a logger instead', category=HPIDeprecationWarning
+)
 def high(message: str, *args, **kwargs) -> None:
-    '''
-    Meant for deprecations, i.e. things that better get some user attention
-    '''
     kwargs['color'] = 'red'
     _warn(message, *args, **kwargs)
 
 
 if not TYPE_CHECKING:
-    from .compat import HPIDeprecationWarning, deprecated
 
     @deprecated('use warnings.warn directly instead', category=HPIDeprecationWarning)
     def warn(*args, **kwargs):
