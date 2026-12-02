@@ -214,39 +214,29 @@ def warn_at_definition(func: Callable[..., Any], message: str) -> None:
 MODULE_SETUP_URL = 'https://github.com/karlicoss/HPI/blob/master/doc/SETUP.org#private-configuration-myconfig'
 
 
-def warn_my_config_import_error(
+def _config_import_hint(
     err: ImportError | AttributeError,
     *,
     help_url: str | None = None,
     module_name: str | None = None,
-) -> bool:
+) -> str | None:
     """
     If the user tried to import something from my.config but it failed,
     possibly due to missing the config block in my.config?
 
-    Returns True if it matched a possible config error
+    Returns a hint for the user if it matched a possible config error, None otherwise
     """
-    import click
-
     if help_url is None:
         help_url = MODULE_SETUP_URL
-    if type(err) is ImportError:
+    if isinstance(err, ImportError):
         if err.name != 'my.config':
-            return False
+            return None
         # parse name that user attempted to import
         em = re.match(r"cannot import name '(\w+)' from 'my.config'", str(err))
         if em is not None:
             section_name = em.group(1)
-            click.secho(
-                f"""\
-You may be missing the '{section_name}' section from your config.
-See {help_url}\
-""",
-                fg='yellow',
-                err=True,
-            )
-            return True
-    elif type(err) is AttributeError:
+            return f"You may be missing the '{section_name}' section from your config.\nSee {help_url}"
+    else:
         # test if user had a nested config block missing
         # https://github.com/karlicoss/HPI/issues/223
         if hasattr(err, 'obj') and hasattr(err, "name"):
@@ -254,11 +244,10 @@ See {help_url}\
             # e.g. active_browser for my.browser
             nested_block_name = err.name
             errmsg = f"""You're likely missing the nested config block for '{getattr(config_obj, '__name__', str(config_obj))}.{nested_block_name}'.
-See {help_url} or check the corresponding module.py file for an example\
-"""
-            if config_obj.__module__ == 'my.config':
-                click.secho(errmsg, fg='yellow', err=True)
-                return True
+See {help_url} or check the corresponding module.py file for an example"""
+            # getattr since e.g. None or a module have no __module__
+            if getattr(config_obj, '__module__', None) == 'my.config':
+                return errmsg
             if module_name is not None and nested_block_name == module_name.split('.')[-1]:
                 # this tries to cover cases like these
                 # user config:
@@ -270,11 +259,8 @@ See {help_url} or check the corresponding module.py file for an example\
                 # user_config = location.via_ip
                 # so if location is present, but via_ip is not, we get
                 # AttributeError: type object 'location' has no attribute 'via_ip'
-                click.secho(errmsg, fg='yellow', err=True)
-                return True
-    else:
-        click.echo(f"Unexpected error... {err}", err=True)
-    return False
+                return errmsg
+    return None
 
 
 def test_datetime_errors() -> None:
