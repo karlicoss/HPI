@@ -7,7 +7,6 @@ from __future__ import annotations
 # todo not sure if belongs to 'core'. It's certainly 'more' core than actual modules, but still not essential
 # NOTE: this file is meant to be importable without Pandas installed
 import dataclasses
-import warnings
 from collections.abc import Callable, Iterable, Iterator
 from datetime import datetime, timezone
 from pprint import pformat
@@ -19,7 +18,7 @@ from typing import (
 
 from decorator import decorator
 
-from .error import Res, error_to_json, extract_error_datetime
+from .error import Res, error_to_json, extract_error_datetime, warn_at_definition
 from .logging import make_logger
 from .types import Json, asdict
 
@@ -127,17 +126,17 @@ def check_dataframe[FuncT: Callable[..., DataFrameT]](
     f: FuncT, error_col_policy: ErrorColPolicy = 'add_if_missing', *args, **kwargs
 ) -> DataFrameT:
     df: DataFrameT = f(*args, **kwargs)
-    tag = '{f.__module__}:{f.__name__}'
+    tag = f'{f.__module__}.{getattr(f, "__qualname__")}'
     # makes sense to keep super defensive
     try:
         for col, data in df.reset_index().items():
             for w in _check_dateish(data):
-                warnings.warn(f"{tag}, column '{col}': {w}", stacklevel=1)
+                warn_at_definition(f, f"{tag}, column '{col}': {w}")
     except Exception as e:
         logger.exception(e)
     try:
         for w in check_error_column(df, policy=error_col_policy):
-            warnings.warn(f"{tag}, {w}", stacklevel=1)
+            warn_at_definition(f, f"{tag}, {w}")
     except Exception as e:
         logger.exception(e)
     return df
@@ -205,15 +204,22 @@ class _X:
 
 
 def test_as_dataframe() -> None:
+    import linecache
+
     import numpy as np
     import pandas as pd
     import pytest
     from pandas.testing import assert_frame_equal
 
     it = ({'i': i, 's': f'str{i}'} for i in range(5))
-    with pytest.warns(UserWarning, match=r"No 'error' column") as record_warnings:  # noqa: F841
+    with pytest.warns(UserWarning, match=r"No 'error' column") as record_warnings:
         df: DataFrameT = as_dataframe(it)
         # todo test other error col policies
+    [warning] = record_warnings
+    assert str(warning.message).startswith("my.core.pandas.as_dataframe, No 'error' column")
+    # points at the function check_dataframe wraps, here as_dataframe itself
+    assert warning.filename == __file__
+    assert linecache.getline(warning.filename, warning.lineno).strip() == '@check_dataframe'
 
     assert_frame_equal(
         df,

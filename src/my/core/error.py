@@ -5,12 +5,14 @@ See https://beepb00p.xyz/mypy-error-handling.html#kiss for more detail
 
 from __future__ import annotations
 
+import inspect
 import re
 import traceback
 import warnings
 from collections.abc import Callable, Iterable, Iterator
 from datetime import date, datetime
 from itertools import tee
+from types import FunctionType
 from typing import Any, Literal, cast
 
 from .types import Json
@@ -183,6 +185,30 @@ def extract_error_datetime(e: Exception) -> datetime | date | None:
 def error_to_json(e: Exception) -> Json:
     estr = ''.join(traceback.format_exception(Exception, e, e.__traceback__))
     return {'error': estr}
+
+
+def warn_at_definition(func: Callable[..., Any], message: str) -> None:
+    """
+    Emit a UserWarning attributed to where func is defined, rather than to the line calling this.
+
+    Meant for decorators that notice a problem with the function they wrap, e.g. warn_if_empty or import_source.
+    The warning points at the line of func's first decorator (or its def), so that's what shows in the warning,
+      and warning filters can match on func's module.
+    Like warnings.warn() at that line, it shows once per message.
+    """
+    func = inspect.unwrap(func)
+    assert isinstance(func, FunctionType), func
+    code = func.__code__
+    warnings.warn_explicit(
+        message,
+        UserWarning,
+        filename=code.co_filename,
+        lineno=code.co_firstlineno,
+        module=func.__module__,
+        # the registry warnings.warn() would use for a warning attributed to func's module
+        registry=func.__globals__.setdefault('__warningregistry__', {}),
+        module_globals=func.__globals__,
+    )
 
 
 MODULE_SETUP_URL = 'https://github.com/karlicoss/HPI/blob/master/doc/SETUP.org#private-configuration-myconfig'
