@@ -16,7 +16,7 @@ import sqlite3
 from abc import abstractmethod
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Protocol
 from zoneinfo import ZoneInfo
@@ -127,6 +127,19 @@ def _inconsistent_timestamps(db: sqlite3.Connection, table: str, *, table_names:
     return 'newest reading is more than one logging interval before the download'
 
 
+_EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
+
+
+def _earliest_unix_ms(dt: datetime) -> int:
+    '''
+    Returns the earliest unix timestamp in milliseconds that dt's wall time can stand for.
+
+    Aware datetimes with the same tzinfo compare by wall time and ignore fold.
+    So if dt's wall time is repeated or skipped by a DST change, a reading from before dt can still compare as newer than dt.
+    '''
+    return min((d - _EPOCH) // timedelta(milliseconds=1) for d in (dt.replace(fold=0), dt.replace(fold=1)))
+
+
 @mcachew(depends_on=inputs)
 def measurements() -> Iterable[Res[Measurement]]:
     cfg = make_config()
@@ -151,9 +164,6 @@ def measurements() -> Iterable[Res[Measurement]]:
 
             db_dt: datetime | None = None
             if old_format:
-                datas = db.execute(
-                    f'SELECT "{path.name}" as name, Time, Temperature, Humidity, Pressure, Dewpoint FROM data ORDER BY log_index'
-                )
                 [(db_dts,)] = db.execute('SELECT last_download FROM info')
                 if db_dts == 'N/A':
                     # ??? happens for 20180923-20180928
@@ -161,6 +171,7 @@ def measurements() -> Iterable[Res[Measurement]]:
                 if db_dts.endswith(':'):
                     db_dts += '00'  # wtf.. happens on some day
                 db_dt = datetime.strptime(db_dts, '%Y-%m-%d %H:%M:%S').replace(tzinfo=tz)
+                log_tables = ['data']
             else:
                 # Right, this looks really bad.
                 # The device doesn't have internal time & what it does is:
@@ -197,23 +208,13 @@ def measurements() -> Iterable[Res[Measurement]]:
                         yield RuntimeError('inconsistent timestamps, skipping table', path, t, reason)
                         continue
                     consistent_tables.append(t)
-                log_tables = consistent_tables
+                # Each table is queried and sorted on its own, which on the large exports is much faster than sorting all of them together.
+                log_tables = sorted(consistent_tables)
 
                 # todo use later?
                 # TODO hmm the meta table was missing in 20260516134356/bmgateway.db file
                 # _frequencies = [list(db.execute(f'SELECT interval from {t.replace("_log", "_meta")}'))[0][0] for t in log_tables]
 
-                # todo could just filter out the older datapoints?? dunno.
-
-                # eh. a bit horrible, but seems the easiest way to do it?
-                # note: for some reason everything in the new table multiplied by 10
-                query = ' UNION '.join(
-                    f'SELECT "{t}" AS name, unix, tempReadings / 10.0, humiReadings / 10.0, pressReadings / 10.0, dewpReadings / 10.0 FROM {t}'
-                    for t in log_tables
-                )
-                if len(log_tables) > 0:  # ugh. otherwise end up with syntax error..
-                    query = f'SELECT * FROM ({query}) ORDER BY name, unix'
-                datas = db.execute(query)
                 db_dt = None
 
             datapoints_per_db = 6000
@@ -221,45 +222,60 @@ def measurements() -> Iterable[Res[Measurement]]:
             lower = timedelta(days=datapoints_per_db / 24)
             upper = timedelta(days=10)  # kinda arbitrary
 
-            for name, tsc, temp, hum, pres, dewp in datas:
-                # note: bluemaestro keeps local datetime
+            for table in log_tables:
                 if old_format:
-                    dt = _parse_old_format_datetime(tsc, tzinfo=tz)
-                    assert db_dt is not None
+                    datas = db.execute(
+                        f'SELECT "{path.name}" as name, Time, Temperature, Humidity, Pressure, Dewpoint FROM data ORDER BY log_index'
+                    )
                 else:
-                    (_device_id, export_ts, _log) = name.split('_')
-                    db_dt = datetime.fromtimestamp(int(export_ts) / 1000, tz=tz)
-                    dt = datetime.fromtimestamp(tsc / 1000, tz=tz)
+                    # note: for some reason everything in the new table multiplied by 10
+                    query = f'SELECT "{table}" AS name, unix, tempReadings / 10.0, humiReadings / 10.0, pressReadings / 10.0, dewpReadings / 10.0 FROM {table}'
+                    params: tuple[int, ...] = ()
+                    if last is not None:
+                        # Rows that the `last` check below would drop are not read at all.
+                        # So they skip the sanity checks too, and don't produce errors.
+                        query += ' WHERE unix > ?'
+                        params = (_earliest_unix_ms(last),)
+                    datas = db.execute(f'{query} ORDER BY unix', params)
 
-                ## sanity checks (todo make defensive/configurable?)
-                # not sure how that happens.. but basically they'd better be excluded
-                if not (db_dt - lower <= dt <= db_dt + upper):
-                    # todo could be more defenive??
-                    yield RuntimeError('timestamp too far out', path, name, db_dt, dt)
-                    continue
+                for name, tsc, temp, hum, pres, dewp in datas:
+                    # note: bluemaestro keeps local datetime
+                    if old_format:
+                        dt = _parse_old_format_datetime(tsc, tzinfo=tz)
+                        assert db_dt is not None
+                    else:
+                        (_device_id, export_ts, _log) = name.split('_')
+                        db_dt = datetime.fromtimestamp(int(export_ts) / 1000, tz=tz)
+                        dt = datetime.fromtimestamp(tsc / 1000, tz=tz)
 
-                # err.. sometimes my values are just interleaved with these for no apparent reason???
-                if (temp, hum, pres, dewp) == (-144.1, 100.0, 1152.5, -144.1):
-                    yield RuntimeError('the weird sensor bug', path, name, dt)
-                    continue
+                    ## sanity checks (todo make defensive/configurable?)
+                    # not sure how that happens.. but basically they'd better be excluded
+                    if not (db_dt - lower <= dt <= db_dt + upper):
+                        # todo could be more defenive??
+                        yield RuntimeError('timestamp too far out', path, name, db_dt, dt)
+                        continue
 
-                assert -60 <= temp <= 60, (path, name, dt, temp)
-                ##
+                    # err.. sometimes my values are just interleaved with these for no apparent reason???
+                    if (temp, hum, pres, dewp) == (-144.1, 100.0, 1152.5, -144.1):
+                        yield RuntimeError('the weird sensor bug', path, name, dt)
+                        continue
 
-                tot += 1
-                if last is not None and last >= dt:
-                    continue
-                # todo for performance, pass 'last' to sqlite instead?
-                last = dt
-                new += 1
-                p = Measurement(
-                    dt=dt,
-                    temp=temp,
-                    pressure=pres,
-                    humidity=hum,
-                    dewpoint=dewp,
-                )
-                yield p
+                    assert -60 <= temp <= 60, (path, name, dt, temp)
+                    ##
+
+                    tot += 1
+                    if last is not None and last >= dt:
+                        continue
+                    last = dt
+                    new += 1
+                    p = Measurement(
+                        dt=dt,
+                        temp=temp,
+                        pressure=pres,
+                        humidity=hum,
+                        dewpoint=dewp,
+                    )
+                    yield p
         logger.debug(f'{path}: new {new}/{tot}')
     # logger.info('total items: %d', len(merged))
     # for k, v in merged.items():
