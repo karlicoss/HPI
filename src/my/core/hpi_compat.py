@@ -58,10 +58,14 @@ def handle_legacy_import(
         value = getattr(import_module(legacy_module_name), name)
         # Click sets this while completing commands; suppress warnings without caching the lookup.
         if '_HPI_COMPLETE' not in os.environ:
+            alternatives = f'{parent_module_name}.{legacy_submodule_name}'
+            # only suggest all.py if the package has one, e.g. my.fbmessenger, or an overlay adds it
+            if find_spec(f'{parent_module_name}.all') is not None:
+                alternatives += f' or {parent_module_name}.all'
             warnings.warn(
                 f'''\
 importing {parent_module_name} is DEPRECATED! \
-Instead, import from {parent_module_name}.{legacy_submodule_name} or {parent_module_name}.all. \
+Instead, import from {alternatives}. \
 See https://github.com/karlicoss/HPI/blob/master/doc/MODULE_DESIGN.org#allpy for more info.''',
                 HPIDeprecationWarning,
                 skip_file_prefixes=(__file__,),

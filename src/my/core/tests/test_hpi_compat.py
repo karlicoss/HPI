@@ -274,6 +274,32 @@ def test_legacy_import_warning_points_at_the_import(tmp_path: Path, legacy_packa
     _run(tmp_path, check, pythonpath=[root, user.parent], user=str(user), importer=str(importer))
 
 
+@pytest.mark.parametrize('has_all', [False, True], ids=['no-all', 'with-all'])
+def test_legacy_import_warning_suggests_all_only_if_it_exists(
+    tmp_path: Path, legacy_package: tuple[str, str, Path], *, has_all: bool
+) -> None:
+    """The warning suggests the package's all.py only when there is one to import."""
+    package, provider, root = legacy_package
+    if has_all:
+        root.joinpath(*package.split('.'), 'all.py').write_text('')
+
+    def check(*, package: str, provider: str, has_all: bool) -> None:
+        import importlib
+        import warnings
+
+        from my.core.compat import HPIDeprecationWarning
+
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter('always')
+            records = importlib.import_module(package).records
+        assert records() == [1]
+        [message] = {str(w.message) for w in caught if w.category is HPIDeprecationWarning}
+        assert f'import from {package}.{provider}' in message, message
+        assert (f'{package}.all' in message) == has_all, message
+
+    _run(tmp_path, check, pythonpath=[root], package=package, provider=provider, has_all=has_all)
+
+
 def test_legacy_exports_remain_visible_to_cli_discovery(tmp_path: Path, legacy_package: tuple[str, str, Path]) -> None:
     """HPI must find forwarded functions both by explicit query name and by automatic provider discovery."""
     package, provider, root = legacy_package
