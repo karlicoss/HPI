@@ -103,4 +103,4 @@ def estimate_location(dt: DateExact) -> Iterator[FallbackLocation]:
 def stats() -> Stats:
     from my.core import stat
 
-    return {**stat(locations)}
+    return {**stat(fallback_locations)}
