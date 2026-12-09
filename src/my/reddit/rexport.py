@@ -12,6 +12,7 @@ from abc import ABC, abstractmethod
 from collections.abc import Iterator, Sequence
 from pathlib import Path
 
+import kloggy
 from rexport import dal
 
 from my.core import (
@@ -19,12 +20,11 @@ from my.core import (
     Res,
     Stats,
     get_files,
-    make_logger,
     stat,
 )
 from my.core.cachew import mcachew
 
-logger = make_logger(__name__)
+logger = kloggy.get_logger(__name__)
 
 
 class Config(ABC):

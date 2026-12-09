@@ -12,14 +12,15 @@ from itertools import chain
 from pathlib import Path
 from typing import Protocol
 
+import kloggy
 from kloggy.progress import progress
 
-from my.core import Paths, get_files, make_logger
+from my.core import Paths, get_files
 from my.core.sqlite import sqlite_connection
 
 from ._utils import DbRow, MultiKeyTracker, dict_diff
 
-logger = make_logger(__name__)
+logger = kloggy.get_logger(__name__)
 
 
 class Config(Protocol):

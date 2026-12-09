@@ -6,15 +6,16 @@ REQUIRES = ["google-takeout-parser @ git+https://github.com/purarue/google_takeo
 
 from collections.abc import Iterator
 
+import kloggy
 from google_takeout_parser.models import Location as GoogleLocation
 
-from my.core import Stats, make_logger, stat
+from my.core import Stats, stat
 from my.core.cachew import mcachew
 from my.google.takeout.parser import _cachew_depends_on, events
 
 from .common import Location
 
-logger = make_logger(__name__)
+logger = kloggy.get_logger(__name__)
 
 
 @mcachew(

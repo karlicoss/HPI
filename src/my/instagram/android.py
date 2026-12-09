@@ -12,11 +12,11 @@ from functools import partial
 from pathlib import Path
 from typing import assert_never
 
+import kloggy
 import koncurrent
 from hpikit.datetime import NaiveDateTime, naive
 from hpikit.json import Json, loads
 from hpikit.paths import Paths, get_files
-from kloggy import get_logger
 from kloggy.progress import progress
 
 from my.core import Res, make_config
@@ -26,7 +26,7 @@ from my.core.sqlite import select, sqlite_connection
 
 from my.config import instagram as user_config  # isort: skip
 
-logger = get_logger(__name__)
+logger = kloggy.get_logger(__name__)
 
 
 @dataclass

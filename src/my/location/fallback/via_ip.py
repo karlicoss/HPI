@@ -12,8 +12,10 @@ from dataclasses import dataclass
 from datetime import timedelta
 from functools import lru_cache
 
+import kloggy
+
 from my.config import location
-from my.core import Stats, make_config, make_logger
+from my.core import Stats, make_config
 from my.core.compat import HPIDeprecationWarning
 
 
@@ -32,7 +34,7 @@ config = make_config(ip_config)
 from my.location.common import Location
 from my.location.fallback.common import DateExact, FallbackLocation, _datetime_timestamp
 
-logger = make_logger(__name__, level="warning")
+logger = kloggy.get_logger(__name__, default_level="warning")
 
 
 def fallback_locations() -> Iterator[FallbackLocation]:

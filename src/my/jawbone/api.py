@@ -15,14 +15,15 @@ from pathlib import Path
 from typing import Any, cast
 from zoneinfo import ZoneInfo
 
+import kloggy
 from more_itertools import bucket
 
-from my.core import Json, Res, Stats, make_logger, stat
+from my.core import Json, Res, Stats, stat
 from my.core.compat import HPIDeprecationWarning
 from my.core.error import extract_error_datetime, set_error_datetime
 from my.core.pandas import DataFrameT
 
-logger = make_logger(__name__)
+logger = kloggy.get_logger(__name__)
 
 
 class config:

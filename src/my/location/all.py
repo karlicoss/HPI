@@ -4,12 +4,14 @@ Merges location data from multiple sources
 
 from collections.abc import Iterator
 
-from my.core import Stats, make_logger
+import kloggy
+
+from my.core import Stats
 from my.core.source import import_source
 
 from .common import Location
 
-logger = make_logger(__name__, level="warning")
+logger = kloggy.get_logger(__name__, default_level="warning")
 
 
 def locations() -> Iterator[Location]:

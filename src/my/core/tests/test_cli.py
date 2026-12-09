@@ -89,11 +89,11 @@ import multiprocessing
 import os
 
 import koncurrent
-from kloggy import get_logger
+import kloggy
 
 import my.core  # noqa: F401  # like every HPI module, which is what translates the legacy variables
 
-logger = get_logger(__name__)
+logger = kloggy.get_logger(__name__)
 
 
 def _work(x: int) -> int:

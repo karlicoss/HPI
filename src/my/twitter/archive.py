@@ -18,6 +18,7 @@ from itertools import chain
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+import kloggy
 from datetype import AwareDateTime, aware
 from more_itertools import unique_everseen
 
@@ -27,7 +28,6 @@ from my.core import (
     Res,
     Stats,
     get_files,
-    make_logger,
     stat,
 )
 from my.core.compat import HPIDeprecationWarning
@@ -35,7 +35,7 @@ from my.core.serialize import dumps as json_dumps
 
 from .common import TweetId, permalink
 
-logger = make_logger(__name__)
+logger = kloggy.get_logger(__name__)
 
 
 class config(ABC):

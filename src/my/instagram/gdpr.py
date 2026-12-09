@@ -13,6 +13,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Protocol, assert_never
 
+import kloggy
 from more_itertools import bucket, spy
 
 from my.core import (
@@ -21,13 +22,12 @@ from my.core import (
     Res,
     datetime_naive,
     get_files,
-    make_logger,
 )
 from my.core.common import unique_everseen
 
 from my.config import instagram as user_config  # isort: skip
 
-logger = make_logger(__name__)
+logger = kloggy.get_logger(__name__)
 
 
 class Config(Protocol):

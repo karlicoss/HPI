@@ -13,6 +13,7 @@ from itertools import count
 from pathlib import Path
 from typing import assert_never
 
+import kloggy
 from kompress import CPath
 
 from my.core import (
@@ -22,11 +23,10 @@ from my.core import (
     Stats,
     datetime_aware,
     get_files,
-    make_logger,
     stat,
 )
 
-logger = make_logger(__name__)
+logger = kloggy.get_logger(__name__)
 
 
 class config(ABC):

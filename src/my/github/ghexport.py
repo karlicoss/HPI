@@ -15,14 +15,15 @@ from datetime import datetime, timedelta
 from functools import lru_cache
 from pathlib import Path
 
+import kloggy
 from ghexport import dal
 
-from my.core import Paths, Stats, get_files, make_logger, stat
+from my.core import Paths, Stats, get_files, stat
 from my.core.cachew import mcachew
 
 from .common import Event, EventIds, Results, parse_dt
 
-logger = make_logger(__name__)
+logger = kloggy.get_logger(__name__)
 
 
 class Config(ABC):

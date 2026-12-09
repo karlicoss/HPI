@@ -14,15 +14,16 @@ from datetime import datetime
 from functools import cached_property
 
 import icalendar
+import kloggy
 from icalendar.cal import Todo
 from more_itertools import bucket
 
-from my.core import get_files, make_logger
+from my.core import get_files
 from my.core.utils.itertools import make_dict
 
 from my.config import rtm as config  # isort: skip
 
-logger = make_logger(__name__)
+logger = kloggy.get_logger(__name__)
 
 
 # TODO extract in a module to parse RTM's ical?

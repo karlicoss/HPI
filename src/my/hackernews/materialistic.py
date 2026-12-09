@@ -7,10 +7,10 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, NamedTuple
 
+import kloggy
 import koncurrent
 from hpikit.datetime import AwareDateTime, aware
 from hpikit.paths import get_files
-from kloggy import get_logger
 from kloggy.progress import progress
 from more_itertools import unique_everseen
 
@@ -21,7 +21,7 @@ from .common import hackernews_link
 # todo migrate config to my.hackernews.materialistic
 from my.config import materialistic as config  # isort: skip
 
-logger = get_logger(__name__)
+logger = kloggy.get_logger(__name__)
 
 
 def inputs() -> Sequence[Path]:

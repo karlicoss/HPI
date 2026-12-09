@@ -12,10 +12,12 @@ from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, NamedTuple, cast
 
-from my.core import Json, Res, datetime_aware, get_files, make_logger
+import kloggy
+
+from my.core import Json, Res, datetime_aware, get_files
 from my.core.konsume import Wdict, Zoomable, wrap
 
-logger = make_logger(__name__)
+logger = kloggy.get_logger(__name__)
 
 
 class Config:

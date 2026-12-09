@@ -290,12 +290,12 @@ However there are some general guidelines for developing modules that can make t
 - instead of =logging.getLogger=, it's best to use [[https://github.com/karlicoss/kloggy][kloggy]]'s =get_logger=
 
   #+begin_src python
-      from kloggy import get_logger
+      import kloggy
 
-      logger = get_logger(__name__)
+      logger = kloggy.get_logger(__name__)
 
       # or with a different default level, e.g. if the module's INFO logs are too chatty in a typical run
-      logger = get_logger(__name__, default_level='warning')
+      logger = kloggy.get_logger(__name__, default_level='warning')
   #+end_src
 
   It sets up some nicer defaults over the standard =logging= module while the app hasn't configured logging:
@@ -316,7 +316,7 @@ However there are some general guidelines for developing modules that can make t
   It returns a plain =logging.Logger= without handlers of its own, so once an app configures logging (e.g. via =logging.basicConfig=), its handlers and levels apply.
   So =default_level= is only a default: to pass the level on to another library, use =logger.getEffectiveLevel()= rather than =logger.level=.
 
-  =my.core.make_logger(name, level=...)= is the same as =get_logger(name, default_level=...)=, and keeps working for existing code.
+  =my.core.make_logger(name, level=...)= is the same as =kloggy.get_logger(name, default_level=...)=, and keeps working for existing code.
 
 - to show progress through a loop over files, use =kloggy.progress.progress=
 

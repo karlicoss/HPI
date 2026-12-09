@@ -10,16 +10,17 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
+import kloggy
 from kloggy.progress import progress
 
-from my.core import Paths, Res, datetime_aware, get_files, make_config, make_logger
+from my.core import Paths, Res, datetime_aware, get_files, make_config
 from my.core.common import unique_everseen
 from my.core.error import notnone
 from my.core.sqlite import SqliteTool, sqlite_connection
 
 import my.config  # isort: skip
 
-logger = make_logger(__name__)
+logger = kloggy.get_logger(__name__)
 
 
 @dataclass

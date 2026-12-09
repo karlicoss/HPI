@@ -8,6 +8,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import NamedTuple
 
+import kloggy
+
 from my.core import (
     Json,
     Paths,
@@ -15,7 +17,6 @@ from my.core import (
     Stats,
     datetime_aware,
     get_files,
-    make_logger,
     stat,
 )
 from my.core.cfg import make_config
@@ -36,7 +37,7 @@ class twint(user_config):
 config = make_config(twint)
 
 
-log = make_logger(__name__)
+log = kloggy.get_logger(__name__)
 
 
 def get_db_path() -> Path:
