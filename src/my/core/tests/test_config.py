@@ -77,10 +77,11 @@ def test_mixin_attribute_handling(tmp_path: Path) -> None:
     assert cfg.timezone == nytz
 
     [item1, item2] = items()
+    # `zone` is pytz-specific, so it's not on the `tzinfo` type
     assert item1.username == 'UUU'
-    assert notnone(item1.dt.tzinfo).zone == nytz.zone  # type: ignore[attr-defined]  # ty: ignore[missing-attribute]
+    assert getattr(notnone(item1.dt.tzinfo), 'zone') == nytz.zone
     assert item2.username == 'UUU'
-    assert notnone(item2.dt.tzinfo).zone == nytz.zone  # type: ignore[attr-defined]  # ty: ignore[missing-attribute]
+    assert getattr(notnone(item2.dt.tzinfo), 'zone') == nytz.zone
 
 
 # use multiple identical tests to make sure there are no issues with cached imports etc
