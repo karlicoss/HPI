@@ -17,7 +17,9 @@ from pathlib import Path
 from subprocess import check_output
 from typing import cast
 
-from my.core import make_config, make_logger
+import kloggy
+
+from my.core import make_config
 from my.core.cachew import cache_dir, mcachew
 
 from my.config import commits as user_config  # isort: skip
@@ -46,7 +48,7 @@ import git
 import git.objects.commit
 from git.repo.fun import is_git_dir
 
-log = make_logger(__name__, level='info')
+log = kloggy.get_logger(__name__, default_level='info')
 
 
 def by_me(c: git.objects.commit.Commit) -> bool:

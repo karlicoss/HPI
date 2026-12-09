@@ -13,7 +13,9 @@ from collections.abc import Iterator, Sequence
 from pathlib import Path
 from typing import Protocol
 
-from my.core import Paths, get_files, make_logger
+import kloggy
+
+from my.core import Paths, get_files
 
 import my.config  # isort: skip
 
@@ -34,7 +36,7 @@ class config(my.config.monzo.monzoexport, Config):
     pass
 
 
-logger = make_logger(__name__)
+logger = kloggy.get_logger(__name__)
 
 
 def inputs() -> Sequence[Path]:

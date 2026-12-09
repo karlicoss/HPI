@@ -9,12 +9,13 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Protocol
 
+import kloggy
 from hpikit.json import loads
 
-from my.core import Json, Paths, Stats, datetime_aware, get_files, make_logger, stat
+from my.core import Json, Paths, Stats, datetime_aware, get_files, stat
 from my.core.cachew import mcachew
 
-logger = make_logger(__name__)
+logger = kloggy.get_logger(__name__)
 
 
 class config(Protocol):

@@ -14,10 +14,12 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from my.core import Res, datetime_aware, make_logger
+import kloggy
+
+from my.core import Res, datetime_aware
 from my.core.sqlite import sqlite_copy_and_open
 
-logger = make_logger(__name__)
+logger = kloggy.get_logger(__name__)
 
 
 @dataclass

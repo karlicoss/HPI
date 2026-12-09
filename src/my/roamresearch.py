@@ -11,11 +11,13 @@ from itertools import chain
 from pathlib import Path
 from typing import NamedTuple
 
+import kloggy
+
 from my.config import roamresearch as config
 
-from .core import Json, get_files, make_logger
+from .core import Json, get_files
 
-logger = make_logger(__name__)
+logger = kloggy.get_logger(__name__)
 
 
 def last() -> Path:

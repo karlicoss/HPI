@@ -12,10 +12,11 @@ from itertools import chain
 from pathlib import Path
 
 import gpxpy
+import kloggy
 from gpxpy.gpx import GPXXMLSyntaxException
 from more_itertools import unique_everseen
 
-from my.core import Paths, Stats, make_logger, stat
+from my.core import Paths, Stats, stat
 from my.core.cachew import mcachew
 from my.core.common import get_files
 
@@ -37,7 +38,7 @@ class config(location.gpslogger):
     """
 
 
-logger = make_logger(__name__, level="warning")
+logger = kloggy.get_logger(__name__, default_level="warning")
 
 
 def _input_sort_key(path: Path) -> str:

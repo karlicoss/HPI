@@ -10,9 +10,10 @@ REQUIRES = ["google-takeout-parser @ git+https://github.com/purarue/google_takeo
 from collections.abc import Iterator
 from dataclasses import dataclass
 
+import kloggy
 from google_takeout_parser.models import PlaceVisit as SemanticLocation
 
-from my.core import Stats, make_config, make_logger, stat
+from my.core import Stats, make_config, stat
 from my.core.cachew import mcachew
 from my.core.error import Res
 from my.google.takeout.parser import _cachew_depends_on as _parser_cachew_depends_on
@@ -20,7 +21,7 @@ from my.google.takeout.parser import events
 
 from .common import Location
 
-logger = make_logger(__name__)
+logger = kloggy.get_logger(__name__)
 
 from my.config import location as user_config
 

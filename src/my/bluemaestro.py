@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Protocol
 from zoneinfo import ZoneInfo
 
+import kloggy
 from kloggy.progress import progress
 
 from my.core import (
@@ -28,7 +29,6 @@ from my.core import (
     Res,
     Stats,
     get_files,
-    make_logger,
     stat,
     unwrap,
 )
@@ -59,7 +59,7 @@ def make_config() -> config:
     return combined_config()
 
 
-logger = make_logger(__name__)
+logger = kloggy.get_logger(__name__)
 
 
 def inputs() -> Sequence[Path]:

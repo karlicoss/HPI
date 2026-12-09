@@ -15,10 +15,10 @@ from pathlib import Path
 from struct import unpack_from
 from typing import Protocol
 
+import kloggy
 import koncurrent
 from hpikit.datetime import AwareDateTime, aware
 from hpikit.paths import Paths, get_files
-from kloggy import get_logger
 from kloggy.progress import progress
 
 from my.core import Res
@@ -29,7 +29,7 @@ from .common import permalink
 
 import my.config  # isort: skip
 
-logger = get_logger(__name__)
+logger = kloggy.get_logger(__name__)
 
 
 class Config(Protocol):

@@ -24,9 +24,10 @@ from typing import (
     TypeAlias,
 )
 
+import kloggy
 import pytz
 
-from my.core import Stats, datetime_aware, make_logger, stat
+from my.core import Stats, datetime_aware, stat
 from my.core.cachew import mcachew
 from my.core.source import import_source
 from my.location.common import LatLon
@@ -84,7 +85,7 @@ def make_config() -> config:
     return combined_config()
 
 
-logger = make_logger(__name__)
+logger = kloggy.get_logger(__name__)
 
 
 @lru_cache(None)

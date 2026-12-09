@@ -8,13 +8,13 @@ from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
+import kloggy
 from browserexport.merge import Visit, read_and_merge
 
 from my.core import (
     Paths,
     Stats,
     get_files,
-    make_logger,
     stat,
 )
 from my.core.cachew import mcachew
@@ -30,7 +30,7 @@ class config(my.config.browser.export):
     export_path: Paths
 
 
-logger = make_logger(__name__)
+logger = kloggy.get_logger(__name__)
 _patch_browserexport_logs(logger.getEffectiveLevel())
 
 

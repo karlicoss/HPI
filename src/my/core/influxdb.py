@@ -10,12 +10,12 @@ from itertools import tee
 from typing import Any
 
 import click
+import kloggy
 from more_itertools import chunked, first, one
 
-from .logging import make_logger
 from .types import Json, asdict
 
-logger = make_logger(__name__)
+logger = kloggy.get_logger(__name__)
 
 
 class config:

@@ -16,13 +16,13 @@ from typing import (
     Literal,
 )
 
+import kloggy
 from decorator import decorator
 
 from .error import Res, error_to_json, extract_error_datetime, warn_at_definition
-from .logging import make_logger
 from .types import Json, asdict
 
-logger = make_logger(__name__)
+logger = kloggy.get_logger(__name__)
 
 
 if TYPE_CHECKING:

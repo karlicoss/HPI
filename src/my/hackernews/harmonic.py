@@ -13,12 +13,12 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Protocol, TypedDict, cast
 
+import kloggy
 import koncurrent
 import msgspec
 from hpikit.datetime import AwareDateTime, aware
 from hpikit.json import loads
 from hpikit.paths import Paths, get_files
-from kloggy import get_logger
 from kloggy.progress import progress
 from lxml import etree
 from more_itertools import one, only
@@ -31,7 +31,7 @@ from .common import SavedBase, hackernews_link
 import my.config  # isort: skip
 
 
-logger = get_logger(__name__)
+logger = kloggy.get_logger(__name__)
 
 
 class Config(Protocol):

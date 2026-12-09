@@ -11,11 +11,13 @@ from datetime import UTC, datetime
 from pathlib import Path
 from struct import calcsize, unpack_from
 
+import kloggy
+
 from my.config import telegram as user_config
-from my.core import datetime_aware, make_logger
+from my.core import datetime_aware
 from my.core.sqlite import sqlite_connection
 
-logger = make_logger(__name__, level='debug')
+logger = kloggy.get_logger(__name__, default_level='debug')
 
 
 @dataclass

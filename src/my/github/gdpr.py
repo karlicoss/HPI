@@ -9,6 +9,7 @@ from collections.abc import Iterator, Sequence
 from pathlib import Path
 from typing import Any, TypedDict
 
+import kloggy
 from hpikit.json import loads
 from kompress import CPath
 
@@ -18,13 +19,12 @@ from my.core import (
     Stats,
     datetime_aware,
     get_files,
-    make_logger,
     stat,
 )
 
 from .common import Event, EventIds, parse_dt
 
-logger = make_logger(__name__)
+logger = kloggy.get_logger(__name__)
 
 
 class config(ABC):

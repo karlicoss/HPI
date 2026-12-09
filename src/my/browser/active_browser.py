@@ -22,12 +22,13 @@ class config(user_config.active_browser):
 from collections.abc import Iterator, Sequence
 from pathlib import Path
 
+import kloggy
 from browserexport.merge import Visit, read_visits
 from sqlite_backup import sqlite_backup
 
-from my.core import Stats, get_files, make_logger
+from my.core import Stats, get_files
 
-logger = make_logger(__name__)
+logger = kloggy.get_logger(__name__)
 
 from .common import _patch_browserexport_logs
 

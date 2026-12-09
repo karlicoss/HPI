@@ -19,17 +19,18 @@ from tempfile import TemporaryDirectory
 from types import ModuleType
 from typing import cast
 
+import kloggy
 from more_itertools import split_when
 from rescuexport import dal
 
-from my.core import Paths, Res, Stats, get_files, make_logger, stat
+from my.core import Paths, Res, Stats, get_files, stat
 from my.core.cachew import disabled_cachew, mcachew
 from my.core.cfg import tmp_config
 from my.core.compat import HPIDeprecationWarning
 from my.core.error import split_errors
 from my.core.pandas import DataFrameT, as_dataframe
 
-logger = make_logger(__name__)
+logger = kloggy.get_logger(__name__)
 
 
 class Config(ABC):

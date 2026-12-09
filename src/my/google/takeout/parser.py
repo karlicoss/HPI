@@ -20,9 +20,10 @@ from contextlib import ExitStack
 from dataclasses import dataclass
 from pathlib import Path
 
+import kloggy
 from google_takeout_parser.parse_html.html_time_utils import ABBR_TIMEZONES
 
-from my.core import Paths, Stats, get_files, make_config, make_logger, stat
+from my.core import Paths, Stats, get_files, make_config, stat
 from my.core.cachew import mcachew
 from my.core.error import ErrorPolicy
 from my.core.structure import match_structure
@@ -53,7 +54,7 @@ class google(user_config):
 config = make_config(google)
 
 
-logger = make_logger(__name__, level="warning")
+logger = kloggy.get_logger(__name__, default_level="warning")
 
 # patch the takeout parser logger to match the computed loglevel
 from google_takeout_parser.log import setup as setup_takeout_logger

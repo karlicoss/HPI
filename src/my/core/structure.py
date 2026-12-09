@@ -10,9 +10,9 @@ from collections.abc import Generator, Sequence
 from contextlib import contextmanager
 from pathlib import Path
 
-from .logging import make_logger
+import kloggy
 
-logger = make_logger(__name__, level="info")
+logger = kloggy.get_logger(__name__, default_level="info")
 
 
 def _structure_exists(base_dir: Path, paths: Sequence[str], *, partial: bool = False) -> bool:

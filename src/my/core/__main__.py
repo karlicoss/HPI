@@ -552,9 +552,7 @@ def _locate_functions_or_prompt(qualified_names: list[str], *, prompt: bool = Tr
 
 
 def _warn_exceptions(exc: Exception) -> None:
-    from my.core import make_logger
-
-    logger = make_logger('CLI', level='warning')
+    logger = kloggy.get_logger('CLI', default_level='warning')
 
     logger.error(f'hpi query: {exc}', exc_info=exc)
 

@@ -15,12 +15,13 @@ from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, NamedTuple
 
+import kloggy
 import koncurrent
 import pdfannots
 from kloggy.progress import progress
 from more_itertools import bucket
 
-from my.core import Paths, Stats, get_files, make_logger, stat
+from my.core import Paths, Stats, get_files, stat
 from my.core.cachew import mcachew
 from my.core.error import Res, split_errors
 
@@ -46,7 +47,7 @@ def make_config() -> Config:
     return combined_config()
 
 
-logger = make_logger(__name__)
+logger = kloggy.get_logger(__name__)
 
 
 def inputs() -> Sequence[Path]:

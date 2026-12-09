@@ -6,12 +6,14 @@ import json
 from datetime import datetime, timedelta, timezone
 from itertools import chain
 
+import kloggy
+
 from my.config import foursquare as config
 
 # TODO pytz for timezone???
-from my.core import get_files, make_logger
+from my.core import get_files
 
-logger = make_logger(__name__)
+logger = kloggy.get_logger(__name__)
 
 
 def inputs():

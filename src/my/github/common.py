@@ -11,10 +11,12 @@ from collections.abc import Iterable
 from datetime import UTC, datetime
 from typing import NamedTuple
 
-from my.core import datetime_aware, make_logger, warn_if_empty
+import kloggy
+
+from my.core import datetime_aware, warn_if_empty
 from my.core.error import Res
 
-logger = make_logger(__name__)
+logger = kloggy.get_logger(__name__)
 
 
 class Event(NamedTuple):

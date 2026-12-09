@@ -12,13 +12,14 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Protocol, assert_never
 
+import kloggy
 from kloggy.progress import progress
 
-from my.core import Paths, Res, datetime_aware, get_files, make_logger
+from my.core import Paths, Res, datetime_aware, get_files
 from my.core.common import unique_everseen
 from my.core.sqlite import SqliteTool, sqlite_connection
 
-logger = make_logger(__name__)
+logger = kloggy.get_logger(__name__)
 
 
 class Config(Protocol):
