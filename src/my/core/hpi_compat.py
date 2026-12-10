@@ -5,6 +5,7 @@ Contains various backwards compatibility/deprecation helpers relevant to HPI its
 
 from __future__ import annotations
 
+import inspect
 import os
 import pkgutil
 import sys
@@ -16,6 +17,10 @@ from pathlib import Path
 from typing import Any
 
 from .compat import HPIDeprecationWarning
+
+# Frames the deprecation warning skips, so that it points at whoever asked for the legacy export:
+#   this module's __getattr__, and my.core.stats looking up a package's exports via inspect.getmembers().
+_SKIP_FILE_PREFIXES = (__file__, str(Path(__file__).with_name('stats.py')), inspect.__file__)
 
 
 def handle_legacy_import(
@@ -68,7 +73,7 @@ importing {parent_module_name} is DEPRECATED! \
 Instead, import from {alternatives}. \
 See https://github.com/karlicoss/HPI/blob/master/doc/MODULE_DESIGN.org#allpy for more info.''',
                 HPIDeprecationWarning,
-                skip_file_prefixes=(__file__,),
+                skip_file_prefixes=_SKIP_FILE_PREFIXES,
             )
         return value
 
