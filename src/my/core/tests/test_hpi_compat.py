@@ -274,6 +274,35 @@ def test_legacy_import_warning_points_at_the_import(tmp_path: Path, legacy_packa
     _run(tmp_path, check, pythonpath=[root, user.parent], user=str(user), importer=str(importer))
 
 
+def test_legacy_import_warning_skips_stats(tmp_path: Path, legacy_package: tuple[str, str, Path]) -> None:
+    """
+    Stats look up a legacy package's exports via inspect.getmembers(), e.g. for a setup script checking the data,
+      and the warning points at the code asking for the stats rather than at inspect or my.core.stats.
+    """
+    package, _, root = legacy_package
+    user = tmp_path / 'user' / 'user_code.py'
+    user.parent.mkdir()
+    user.write_text(f'import {package}\nfrom my.core.stats import guess_stats\n\nguess_stats({package})\n')
+
+    def check(*, user: str) -> None:
+        import importlib
+        import sys
+        import warnings
+
+        from my.core.compat import HPIDeprecationWarning
+
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter('always')
+            importlib.import_module('user_code')
+        locations = list(dict.fromkeys((w.category, w.filename, w.lineno) for w in caught))
+        assert [category for category, _, _ in locations] == [HPIDeprecationWarning], locations
+        # before 3.14, the C warnings module ignores full-path skip_file_prefixes, so the warning points inside inspect
+        if sys.version_info >= (3, 14):
+            assert locations == [(HPIDeprecationWarning, user, 4)], locations
+
+    _run(tmp_path, check, pythonpath=[root, user.parent], user=str(user))
+
+
 @pytest.mark.parametrize('has_all', [False, True], ids=['no-all', 'with-all'])
 def test_legacy_import_warning_suggests_all_only_if_it_exists(
     tmp_path: Path, legacy_package: tuple[str, str, Path], *, has_all: bool
