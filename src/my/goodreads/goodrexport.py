@@ -6,7 +6,6 @@ REQUIRES = [
     'goodrexport @ git+https://github.com/karlicoss/goodrexport',
 ]
 
-import warnings
 from abc import ABC, abstractmethod
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
@@ -19,6 +18,7 @@ from goodrexport import dal
 
 from my.core import Paths, datetime_aware, get_files
 from my.core.compat import HPIDeprecationWarning
+from my.core.error import warn_at_definition
 
 
 class Config(ABC):
@@ -39,10 +39,10 @@ def make_config() -> Config:
 
         return combined_config()
 
-    warnings.warn(
+    warn_at_definition(
+        user_config,
         'The flat Goodreads config is deprecated. Use my.config.goodreads.goodrexport.export_path instead.',
-        HPIDeprecationWarning,
-        skip_file_prefixes=(__file__,),
+        category=HPIDeprecationWarning,
     )
     return cast(Config, user_config())
 

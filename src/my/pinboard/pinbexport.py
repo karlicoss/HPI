@@ -8,7 +8,6 @@ REQUIRES = [
     'pinbexport @ git+https://github.com/karlicoss/pinbexport',
 ]
 
-import warnings
 from abc import ABC, abstractmethod
 from collections.abc import Iterator, Sequence
 from pathlib import Path
@@ -18,6 +17,7 @@ from pinbexport import dal as pinbexport_dal
 
 from my.core import Paths, Res, get_files
 from my.core.compat import HPIDeprecationWarning
+from my.core.error import warn_at_definition
 
 
 class Config(ABC):
@@ -50,10 +50,10 @@ def make_config() -> Config:
 
         return combined_config()
 
-    warnings.warn(
+    warn_at_definition(
+        user_config,
         'The flat Pinboard config is deprecated. Use my.config.pinboard.pinbexport.export_path instead.',
-        HPIDeprecationWarning,
-        skip_file_prefixes=(__file__,),
+        category=HPIDeprecationWarning,
     )
 
     class flat_config(user_config, _FlatConfig):

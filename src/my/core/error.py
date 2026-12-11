@@ -7,12 +7,13 @@ from __future__ import annotations
 
 import inspect
 import re
+import sys
 import traceback
 import warnings
 from collections.abc import Callable, Iterable, Iterator
 from datetime import date, datetime
 from itertools import tee
-from types import FunctionType
+from types import FunctionType, ModuleType
 from typing import Any, Literal, cast
 
 from .types import Json
@@ -187,28 +188,82 @@ def error_to_json(e: Exception) -> Json:
     return {'error': estr}
 
 
-def warn_at_definition(func: Callable[..., Any], message: str) -> None:
+def warn_at_definition(
+    obj: object,
+    message: str,
+    *,
+    category: type[Warning] = UserWarning,
+) -> None:
     """
-    Emit a UserWarning attributed to where func is defined, rather than to the line calling this.
+    Emit a warning attributed to where obj is defined, rather than to the line calling this.
 
-    Meant for decorators that notice a problem with the function they wrap, e.g. warn_if_empty or import_source.
-    The warning points at the line of func's first decorator (or its def), so that's what shows in the warning,
-      and warning filters can match on func's module.
+    Meant for warnings about something defined elsewhere, which is what needs changing:
+      a function that a decorator noticed a problem with, e.g. warn_if_empty or import_source,
+      or a class or module in the user's config with a deprecated setting.
+    The warning points at a function's first decorator (or its def), a class's first line or a module's top,
+      so that's what shows in the warning, and warning filters can match on obj's module.
+    Classes record their first line since Python 3.13, so before that it points at the top of the class's module.
+    Anything else, e.g. a config given as a SimpleNamespace, has no definition to point at,
+      so the warning points at the line calling this instead.
     Like warnings.warn() at that line, it shows once per message.
     """
-    func = inspect.unwrap(func)
-    assert isinstance(func, FunctionType), func
-    code = func.__code__
+    if isinstance(obj, ModuleType):
+        module_name = obj.__name__
+        module_globals = vars(obj)
+        filename = module_globals.get('__file__')
+        lineno = 1
+    elif isinstance(obj, type):
+        module_name = obj.__module__
+        module_globals = vars(sys.modules[module_name])
+        filename = module_globals.get('__file__')
+        lineno = getattr(obj, '__firstlineno__', 1)
+    elif not callable(obj):
+        warnings.warn(message, category, stacklevel=2)
+        return
+    else:
+        func = inspect.unwrap(obj)
+        assert isinstance(func, FunctionType), func
+        module_name = func.__module__
+        module_globals = func.__globals__
+        filename = func.__code__.co_filename
+        lineno = func.__code__.co_firstlineno
+    if filename is None:
+        # e.g. a class defined in the __main__ of 'python -c', which has no file
+        filename = f'<{module_name}>'
     warnings.warn_explicit(
         message,
-        UserWarning,
-        filename=code.co_filename,
-        lineno=code.co_firstlineno,
-        module=func.__module__,
-        # the registry warnings.warn() would use for a warning attributed to func's module
-        registry=func.__globals__.setdefault('__warningregistry__', {}),
-        module_globals=func.__globals__,
+        category,
+        filename=filename,
+        lineno=lineno,
+        module=module_name,
+        # the registry warnings.warn() would use for a warning attributed to obj's module
+        registry=module_globals.setdefault('__warningregistry__', {}),
+        module_globals=module_globals,
     )
+
+
+def test_warn_at_definition_beyond_functions() -> None:
+    import linecache
+    from types import SimpleNamespace
+
+    class flat:
+        export_path = '/path/to/export'
+
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter('always')
+        warn_at_definition(flat, 'flat config should be nested', category=FutureWarning)
+        warn_at_definition(sys.modules[__name__], 'this module moved')
+        warn_at_definition(SimpleNamespace(export_path='/path/to/export'), 'config layout changed')
+    [for_class, for_module, for_instance] = caught
+    assert (for_class.category, for_class.filename) == (FutureWarning, __file__)
+    # classes record their first line since Python 3.13
+    if sys.version_info >= (3, 13):
+        assert linecache.getline(for_class.filename, for_class.lineno).strip() == 'class flat:'
+    assert (for_module.category, for_module.filename, for_module.lineno) == (UserWarning, __file__, 1)
+    # an instance has no definition, so the warning points at the line calling warn_at_definition()
+    assert for_instance.filename == __file__
+    source = linecache.getline(for_instance.filename, for_instance.lineno)
+    assert source.strip().startswith('warn_at_definition(SimpleNamespace('), source
 
 
 MODULE_SETUP_URL = 'https://github.com/karlicoss/HPI/blob/master/doc/SETUP.org#private-configuration-myconfig'

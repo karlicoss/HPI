@@ -31,6 +31,7 @@ from my.core import (
     stat,
 )
 from my.core.compat import HPIDeprecationWarning
+from my.core.error import warn_at_definition
 from my.core.serialize import dumps as json_dumps
 
 from .common import TweetId, permalink
@@ -61,10 +62,10 @@ def make_config() -> config:
             except ImportError:
                 raise ie  # raise the original exception.. must be something else  # noqa: B904
             else:
-                warnings.warn(
+                warn_at_definition(
+                    user_config,
                     'my.config.twitter is deprecated! Please rename it to my.config.twitter_archive in your config',
-                    HPIDeprecationWarning,
-                    skip_file_prefixes=(__file__,),
+                    category=HPIDeprecationWarning,
                 )
     ##
 

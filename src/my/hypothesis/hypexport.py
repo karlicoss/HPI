@@ -8,7 +8,6 @@ REQUIRES = [
     'hypexport @ git+https://github.com/karlicoss/hypexport',
 ]
 
-import warnings
 from abc import ABC, abstractmethod
 from collections.abc import Iterator, Sequence
 from pathlib import Path
@@ -18,6 +17,7 @@ from hypexport import dal
 
 from my.core import Paths, Res, Stats, get_files, stat
 from my.core.compat import HPIDeprecationWarning
+from my.core.error import warn_at_definition
 
 
 class Config(ABC):
@@ -38,10 +38,10 @@ def make_config() -> Config:
 
         return combined_config()
 
-    warnings.warn(
+    warn_at_definition(
+        user_config,
         'The flat Hypothesis config is deprecated. Use my.config.hypothesis.hypexport.export_path instead.',
-        HPIDeprecationWarning,
-        skip_file_prefixes=(__file__,),
+        category=HPIDeprecationWarning,
     )
     return cast(Config, user_config())
 

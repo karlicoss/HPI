@@ -36,8 +36,11 @@ class {section}:
 
 @pytest.mark.parametrize('section', ['core', 'common'])
 def test_config_section_is_used(tmp_path: Path, section: str) -> None:
-    def check(*, cache_dir: str, deprecation: str, expect_deprecation: bool) -> None:
+    def check(*, cache_dir: str, deprecation: str, expect_deprecation: bool, config_file: str) -> None:
+        import linecache
+        import sys
         import warnings
+        from pathlib import Path
 
         with warnings.catch_warnings(record=True) as caught:
             warnings.simplefilter('always')
@@ -48,6 +51,12 @@ def test_config_section_is_used(tmp_path: Path, section: str) -> None:
 
         deprecations = [w for w in caught if deprecation in str(w.message)]
         assert len(deprecations) == (1 if expect_deprecation else 0), caught
+        if expect_deprecation:
+            # points at the user's 'common' section, which is what needs renaming
+            [w] = deprecations
+            assert Path(w.filename).samefile(config_file), w.filename
+            if sys.version_info >= (3, 13):  # classes record their first line since 3.13
+                assert linecache.getline(w.filename, w.lineno).strip() == 'class common:', w.lineno
 
     _run(
         tmp_path,
@@ -56,6 +65,7 @@ def test_config_section_is_used(tmp_path: Path, section: str) -> None:
         cache_dir=str(tmp_path / 'cache'),
         deprecation=DEPRECATION,
         expect_deprecation=section == 'common',
+        config_file=str(tmp_path / 'config' / 'my' / 'config.py'),
     )
 
 
