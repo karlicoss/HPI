@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .compat import HPIDeprecationWarning
+from .error import warn_at_definition
 
 try:
     from my.config import core as user_config  # type: ignore[attr-defined]  # ty: ignore[missing-module-member]
@@ -25,10 +26,10 @@ except Exception as _e:
         user_config = object
     else:
         # not in the try body, so a warnings filter that turns this into an error doesn't silently drop the user's config
-        warnings.warn(
+        warn_at_definition(
+            user_config,
             "'common' config section is deprecated. Please rename it to 'core'.",
-            HPIDeprecationWarning,
-            skip_file_prefixes=(__file__,),
+            category=HPIDeprecationWarning,
         )
 
 

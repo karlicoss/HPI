@@ -47,17 +47,22 @@ def _call_name(node: ast.Call) -> str | None:
 
 def _message_text(node: ast.Call) -> str:
     """
-    Literal text of the call's first argument, including the literal parts of an f-string.
+    Literal text of the call's message, including the literal parts of an f-string.
+    The message is the first argument, or the second for warn_at_definition(), which takes what to point at first.
     """
-    if len(node.args) == 0:
+    index = 1 if _call_name(node) == 'warn_at_definition' else 0
+    if len(node.args) <= index:
         return ''
-    return ''.join(n.value for n in ast.walk(node.args[0]) if isinstance(n, ast.Constant) and isinstance(n.value, str))
+    return ''.join(
+        n.value for n in ast.walk(node.args[index]) if isinstance(n, ast.Constant) and isinstance(n.value, str)
+    )
 
 
 def test_deprecation_warnings_use_hpi_category() -> None:
     """
     Every warning in HPI saying something is deprecated must be an `HPIDeprecationWarning`,
-      e.g. `warnings.warn(..., HPIDeprecationWarning)`, so users can filter all of them in one place.
+      e.g. `warnings.warn(..., HPIDeprecationWarning)` or `warn_at_definition(..., category=HPIDeprecationWarning)`,
+      so users can filter all of them in one place.
     """
     my_root = Path(__file__).parents[2]
     found = 0
@@ -71,7 +76,7 @@ def test_deprecation_warnings_use_hpi_category() -> None:
             if not isinstance(node, ast.Call):
                 continue
             name = _call_name(node)
-            if name not in {'warn', 'low', 'medium', 'high'}:
+            if name not in {'warn', 'warn_at_definition', 'low', 'medium', 'high'}:
                 continue
             if 'deprecat' not in _message_text(node).lower():
                 continue

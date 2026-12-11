@@ -10,7 +10,6 @@ REQUIRES = [
     'kobuddy',
 ]
 
-import warnings
 from abc import ABC, abstractmethod
 from collections.abc import Callable, Iterator
 from typing import cast
@@ -21,6 +20,7 @@ from kobuddy import Highlight, get_highlights
 
 from my.core import Paths, Stats, get_files, stat
 from my.core.compat import HPIDeprecationWarning
+from my.core.error import warn_at_definition
 
 
 class Config(ABC):
@@ -41,10 +41,10 @@ def make_config() -> Config:
 
         return combined_config()
 
-    warnings.warn(
+    warn_at_definition(
+        user_config,
         'The flat Kobo config is deprecated. Use my.config.kobo.kobuddy.export_path instead.',
-        HPIDeprecationWarning,
-        skip_file_prefixes=(__file__,),
+        category=HPIDeprecationWarning,
     )
     return cast(Config, user_config())
 

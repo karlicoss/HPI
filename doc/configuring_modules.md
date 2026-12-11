@@ -170,7 +170,7 @@ therefore reported on access during the transition; restore
 `@abstractmethod` when removing the fallback.
 
 The [Jawbone
-config](https://github.com/karlicoss/HPI/blob/master/src/my/jawbone/api.py#L29)
+config](https://github.com/karlicoss/HPI/blob/master/src/my/jawbone/api.py#L28)
 uses this pattern for `export_dir`. When moving a whole section, the
 [Pinboard config
 factory](https://github.com/karlicoss/HPI/blob/master/src/my/pinboard/pinbexport.py#L43)
