@@ -87,7 +87,7 @@ def to_note(x: orgparse.OrgNode) -> OrgNote:
     return OrgNote(
         created=created,
         heading=heading,  # todo include the body?
-        tags=list(x.tags),
+        tags=sorted(x.tags),  # orgparse returns a set, so the order would vary between runs
     )
 
 
