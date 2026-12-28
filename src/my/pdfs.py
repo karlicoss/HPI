@@ -23,6 +23,7 @@ from more_itertools import bucket
 
 from my.core import Paths, Stats, get_files, stat
 from my.core.cachew import mcachew
+from my.core.compat import HPIDeprecationWarning, deprecated
 from my.core.error import Res, split_errors
 
 
@@ -67,8 +68,11 @@ class Annotation(NamedTuple):
     created: datetime | None  # note: can be tz unaware in some bad pdfs...
 
     @property
+    @deprecated(
+        'my.pdfs.Annotation.date is deprecated; use my.pdfs.Annotation.created instead',
+        category=HPIDeprecationWarning,
+    )
     def date(self) -> datetime | None:
-        # legacy name
         return self.created
 
 
@@ -144,8 +148,8 @@ class Pdf(NamedTuple):
         return None if len(annots) == 0 else annots[-1].created
 
     @property
+    @deprecated('my.pdfs.Pdf.date is deprecated; use my.pdfs.Pdf.created instead', category=HPIDeprecationWarning)
     def date(self) -> datetime | None:
-        # legacy
         return self.created
 
 
@@ -173,7 +177,17 @@ def stats() -> Stats:
     }
 
 
-### legacy/misc stuff
+# Legacy exports stay available at runtime but are rejected by type checkers.
 if not TYPE_CHECKING:
-    iter_annotations = annotations
-###
+    # iter_annotations is resolved here, so the legacy name warns on access and stays the same function as annotations.
+    def __getattr__(name: str) -> object:
+        if name == 'iter_annotations':
+            import warnings
+
+            warnings.warn(
+                'my.pdfs.iter_annotations is deprecated; use my.pdfs.annotations instead',
+                HPIDeprecationWarning,
+                skip_file_prefixes=(__file__,),
+            )
+            return annotations
+        raise AttributeError(f'module {__name__!r} has no attribute {name!r}')

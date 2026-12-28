@@ -1,6 +1,6 @@
 from collections.abc import Callable
 from datetime import datetime
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 from my.core import datetime_aware
 
@@ -17,8 +17,23 @@ TzPolicy = Literal[
     # todo 'warn'? not sure if very useful
 ]  # fmt: skip
 
-# backwards compatibility
-Policy = TzPolicy
+# Legacy exports stay available at runtime but are rejected by type checkers.
+if not TYPE_CHECKING:
+    # Policy cannot use @deprecated because it is a type alias.
+    # Resolve it here to warn on access while preserving annotations.
+    def __getattr__(name: str) -> object:
+        if name == 'Policy':
+            import warnings
+
+            from my.core.compat import HPIDeprecationWarning
+
+            warnings.warn(
+                'my.time.tz.common.Policy is deprecated; use my.time.tz.common.TzPolicy instead',
+                HPIDeprecationWarning,
+                skip_file_prefixes=(__file__,),
+            )
+            return TzPolicy
+        raise AttributeError(f'module {__name__!r} has no attribute {name!r}')
 
 
 def default_policy() -> TzPolicy:
