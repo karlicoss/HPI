@@ -9,13 +9,13 @@ REQUIRES = [
 ]
 
 from abc import ABC, abstractmethod
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable
 from typing import TYPE_CHECKING, cast
 
 from pockexport import dal
 
 from my.core import Paths, Stats, get_files, stat
-from my.core.compat import HPIDeprecationWarning
+from my.core.compat import HPIDeprecationWarning, deprecated
 from my.core.error import warn_at_definition
 
 
@@ -69,8 +69,14 @@ def stats() -> Stats:
     }
 
 
-# todo deprecate?
+# Legacy exports stay available at runtime but are rejected by type checkers.
 if not TYPE_CHECKING:
-    # "deprecate" by hiding from mypy
-    def get_articles() -> Sequence[Article]:
+    # HPI discovers providers by their return annotations.
+    # Leave the wrapper unannotated so module queries and stats use articles().
+    @deprecated(
+        'my.pocket.pockexport.get_articles() is deprecated; '
+        'use my.pocket.pockexport.articles() instead, wrapped in list() if you need a list',
+        category=HPIDeprecationWarning,
+    )
+    def get_articles():
         return list(articles())

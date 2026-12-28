@@ -334,6 +334,16 @@ def stats() -> Stats:
     }
 
 
-## Deprecated stuff
+# Legacy exports stay available at runtime but are rejected by type checkers.
 if not TYPE_CHECKING:
-    Tid = TweetId
+    # Tid cannot use @deprecated because it is a type alias.
+    # Resolve it here to warn on access while preserving annotations.
+    def __getattr__(name: str) -> object:
+        if name == 'Tid':
+            warnings.warn(
+                'my.twitter.archive.Tid is deprecated; use my.twitter.common.TweetId instead',
+                HPIDeprecationWarning,
+                skip_file_prefixes=(__file__,),
+            )
+            return TweetId
+        raise AttributeError(f'module {__name__!r} has no attribute {name!r}')

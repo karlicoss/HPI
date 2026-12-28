@@ -14,11 +14,13 @@ import itertools
 import warnings
 from collections.abc import Callable, Iterable, Iterator
 from datetime import datetime
+from functools import cached_property
 from typing import Any, NamedTuple
 
 import more_itertools
 
 from . import error as err
+from .compat import HPIDeprecationWarning, deprecated
 from .error import Res, unwrap
 from .types import is_namedtuple
 
@@ -115,10 +117,30 @@ def attribute_func[T, U](obj: Any, where: Where[T], default: U | None = None) ->
                 return lambda o: getattr(o, field_name, default)
     # try using inspect.getmembers (like 'dir()') even if the dataclass/NT checks failed,
     # since the attribute one is searching for might be a @property
-    for k, v in inspect.getmembers(obj):
+    # getmembers() evaluates every property, even a deprecated one nobody asked for, e.g. my.pdfs.Pdf.date.
+    with warnings.catch_warnings():
+        warnings.simplefilter('ignore', HPIDeprecationWarning)
+        members = inspect.getmembers(obj)
+    # getmembers() sorts by name, so a deprecated property could come before the one that replaces it.
+    # Look at deprecated properties last, so that one is only used when nothing else matches.
+    members.sort(key=lambda member: _is_deprecated_property(obj, member[0]))
+    for k, v in members:
         if where(v):
             return lambda o: getattr(o, k, default)
     return None
+
+
+def _is_deprecated_property(obj: object, name: str) -> bool:
+    """
+    Whether the attribute is a property marked with @deprecated.
+    The decorator sets __deprecated__ on the function it wraps, i.e. on the property's getter.
+    """
+    attr = inspect.getattr_static(type(obj), name, None)
+    if isinstance(attr, property):
+        return hasattr(attr.fget, '__deprecated__')
+    if isinstance(attr, cached_property):
+        return hasattr(attr.func, '__deprecated__')
+    return False
 
 
 def _generate_order_by_func[T, U](
@@ -637,6 +659,44 @@ def test_order_value() -> None:
         _A(x=datetime(year=2009, month=5, day=10, hour=4, minute=10, second=1), y=5, z=10),
         _B(y=datetime(year=2015, month=5, day=10, hour=4, minute=10, second=1)),
     ]
+
+
+# top level for the same reason as the classes above
+class _Legacy(NamedTuple):
+    path: str
+
+    @property
+    def timestamp(self) -> datetime:
+        return datetime(year=2005, month=4, day=10)
+
+    # sorts before the property that replaces it
+    @property
+    @deprecated('_Legacy.date is deprecated; use _Legacy.timestamp instead', category=HPIDeprecationWarning)
+    def date(self) -> datetime:
+        return self.timestamp
+
+    # the only float on the class
+    @property
+    @deprecated('_Legacy.epoch is deprecated; use _Legacy.timestamp instead', category=HPIDeprecationWarning)
+    def epoch(self) -> float:
+        return self.timestamp.timestamp()
+
+
+def test_order_value_prefers_non_deprecated_properties() -> None:
+    """
+    Looking for a value to order by evaluates every property.
+    That must not report the deprecated ones, or order by one of them when another property matches.
+    """
+    import pytest
+
+    items = [_Legacy(path='b.pdf'), _Legacy(path='a.pdf')]
+    with warnings.catch_warnings():
+        warnings.simplefilter('error')
+        assert list(select(items, order_value=lambda o: isinstance(o, datetime))) == items
+
+    # a deprecated property is still used when nothing else matches
+    with pytest.warns(HPIDeprecationWarning, match=r'_Legacy\.epoch is deprecated'):
+        assert list(select(items, order_value=lambda o: isinstance(o, float))) == items
 
 
 def test_key_clash() -> None:
