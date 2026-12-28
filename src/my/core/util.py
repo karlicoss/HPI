@@ -54,7 +54,8 @@ def _iter_all_importables(pkg: ModuleType) -> Iterable[HPIModule]:
         _discover_path_importables(Path(p), pkg.__name__)
         # todo might need to handle __path__ for individual modules too?
         # not sure why __path__ was duplicated, but it did happen..
-        for p in set(pkg.__path__)
+        # dict rather than set to keep the import order, otherwise overlays are listed in random order
+        for p in dict.fromkeys(pkg.__path__)
     )
 
 
@@ -182,6 +183,25 @@ def test_module_detection() -> None:
 
         assert mods['my.demo'].skip_reason is None  # not skipped
         assert mods['my.lastfm'].skip_reason == "suppressed in the user config"
+
+
+def test_roots_order(tmp_path: Path) -> None:
+    """
+    With several roots in `__path__` (e.g. overlays), modules are listed in the order of the roots, and a duplicate root is only walked once.
+    """
+    # more than two roots, so a random order is unlikely to pass by accident
+    names = ['e', 'b', 'd', 'a', 'c']
+    roots = []
+    for name in names:
+        root = tmp_path / name
+        root.mkdir()
+        (root / f'{name}.py').write_text('def stats(): pass')
+        roots.append(str(root))
+
+    pkg = ModuleType('fakepkg')
+    pkg.__path__ = [*roots, roots[0]]
+
+    assert [m.name for m in _iter_all_importables(pkg)] == [f'fakepkg.{name}' for name in names]
 
 
 def test_good_modules(tmp_path: Path) -> None:
