@@ -12,9 +12,9 @@ from pathlib import Path
 
 import kloggy
 from kloggy.progress import progress
+from more_itertools import unique_everseen
 
 from my.core import Paths, Res, datetime_aware, get_files, make_config
-from my.core.common import unique_everseen
 from my.core.error import notnone
 from my.core.sqlite import SqliteTool, sqlite_connection
 
@@ -260,7 +260,7 @@ def _entities() -> Iterator[Res[Entity]]:
 
 
 def entities() -> Iterator[Res[Entity]]:
-    return unique_everseen(_entities)
+    return unique_everseen(_entities())
 
 
 def messages() -> Iterator[Res[Message]]:

@@ -126,6 +126,19 @@ def test_legacy_mcachew_call() -> None:
     assert caught.pop(HPIDeprecationWarning).filename == __file__
 
 
+def test_legacy_unique_everseen_call() -> None:
+    """Calling the wrapper through its legacy name warns at the caller and still deduplicates."""
+    from my.core.common import unique_everseen  # type: ignore[attr-defined]  # ty: ignore[missing-module-member]
+
+    def values() -> list[int]:
+        return [1, 2, 1]
+
+    with pytest.warns(HPIDeprecationWarning, match=r'use more_itertools\.unique_everseen instead') as caught:
+        assert list(unique_everseen(values)) == [1, 2]
+
+    assert caught.pop(HPIDeprecationWarning).filename == __file__
+
+
 @pytest.mark.parametrize('name', ['low', 'medium', 'high'])
 def test_legacy_core_warnings_helpers(name: str) -> None:
     """The deprecated `my.core.warnings` helpers still warn, and both warnings point at the caller."""

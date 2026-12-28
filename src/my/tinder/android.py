@@ -16,9 +16,9 @@ from typing import Protocol, assert_never
 
 import kloggy
 from kloggy.progress import progress
+from more_itertools import unique_everseen
 
 from my.core import Paths, Res, Stats, datetime_aware, get_files, stat
-from my.core.common import unique_everseen
 from my.core.sqlite import sqlite_connection
 
 import my.config  # isort: skip
@@ -180,7 +180,7 @@ def _parse_msg(row: sqlite3.Row) -> _Message:
 def entities() -> Iterator[Res[Entity]]:
     id2person: dict[str, Person] = {}
     id2match: dict[str, Match] = {}
-    for x in unique_everseen(_entities):
+    for x in unique_everseen(_entities()):
         if isinstance(x, Exception):
             yield x
             continue

@@ -20,9 +20,9 @@ import koncurrent
 from hpikit.datetime import AwareDateTime, aware
 from hpikit.paths import Paths, get_files
 from kloggy.progress import progress
+from more_itertools import unique_everseen
 
 from my.core import Res
-from my.core.common import unique_everseen
 from my.core.sqlite import SqliteTool, sqlite_connection
 
 from .common import permalink
@@ -336,7 +336,7 @@ def _entities(*, where: str) -> Iterator[Res[Tweet]]:
                 yield from result
 
     # TODO hmm maybe unique_everseen should be a decorator?
-    return unique_everseen(it)
+    return unique_everseen(it())
 
 
 def bookmarks() -> Iterator[Res[Tweet]]:

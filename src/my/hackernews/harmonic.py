@@ -21,10 +21,9 @@ from hpikit.json import loads
 from hpikit.paths import Paths, get_files
 from kloggy.progress import progress
 from lxml import etree
-from more_itertools import one, only
+from more_itertools import one, only, unique_everseen
 
 from my.core import Res, Stats, stat
-from my.core.common import unique_everseen
 
 from .common import SavedBase, hackernews_link
 
@@ -160,7 +159,7 @@ def _saved() -> Iterator[Res[Saved]]:
 
 
 def saved() -> Iterator[Res[Saved]]:
-    yield from unique_everseen(_saved)
+    yield from unique_everseen(_saved())
 
 
 def stats() -> Stats:

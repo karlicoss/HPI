@@ -9,10 +9,10 @@ from dataclasses import dataclass
 from datetime import datetime
 
 import pytz
+from more_itertools import unique_everseen
 
 from my.config import vk_messages_backup as config
 from my.core import Json, Res, Stats, datetime_aware, get_files, stat
-from my.core.common import unique_everseen
 
 # I think vk_messages_backup used this tz?
 # not sure if vk actually used to return this tz in api?
@@ -153,7 +153,7 @@ def _messages() -> Iterator[Res[Message]]:
 
 def messages() -> Iterator[Res[Message]]:
     # seems that during backup messages were sometimes duplicated..
-    yield from unique_everseen(_messages)
+    yield from unique_everseen(_messages())
 
 
 def stats() -> Stats:

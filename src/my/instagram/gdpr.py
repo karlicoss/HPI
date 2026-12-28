@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Protocol, assert_never
 
 import kloggy
-from more_itertools import bucket, spy
+from more_itertools import bucket, spy, unique_everseen
 
 from my.core import (
     Json,
@@ -23,7 +23,6 @@ from my.core import (
     datetime_naive,
     get_files,
 )
-from my.core.common import unique_everseen
 
 from my.config import instagram as user_config  # isort: skip
 
@@ -231,7 +230,7 @@ def _entitites_from_path(path: Path) -> Iterator[Res[User | _Message]]:
 # TODO basically copy pasted from android.py... hmm
 def messages() -> Iterator[Res[Message]]:
     id2user: dict[str, User] = {}
-    for x in unique_everseen(_entities):
+    for x in unique_everseen(_entities()):
         if isinstance(x, Exception):
             yield x
             continue
