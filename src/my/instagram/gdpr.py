@@ -154,16 +154,20 @@ def _entitites_from_path(path: Path) -> Iterator[Res[User | _Message]]:
 
         # TODO older gdpr exports had 10 alnum characters?? with no relation to server id?
         m = re.fullmatch(r'(.*)_(\d+)', conversation)
-        assert m is not None
+        if m is not None:
+            # NOTE: conversaion_username is kinda frafile
+            #   e.g. if user deletes themselves there is no more username (it becomes "instagramuser")
+            #   if we use older exports we might be able to figure it out though... so think about it?
+            #   it also names grouped ones like instagramuserchrisfoodishblogand25others_einihreoog
+            conversation_username = m.group(1)
 
-        # NOTE: conversaion_username is kinda frafile
-        #   e.g. if user deletes themselves there is no more username (it becomes "instagramuser")
-        #   if we use older exports we might be able to figure it out though... so think about it?
-        #   it also names grouped ones like instagramuserchrisfoodishblogand25others_einihreoog
-        conversation_username = m.group(1)
-
-        # NOTE: same as in android database!
-        thread_v2_id = m.group(2)
+            # NOTE: same as in android database!
+            thread_v2_id = m.group(2)
+        else:
+            # conversations with deleted accounts may have a directory that is just the numeric thread id
+            # (seen in a 2026 export), so there is no username part at all
+            conversation_username = 'instagramuser'
+            thread_v2_id = conversation
 
         # NOTE: I'm not actually sure it's other user's id.., since it corresponds to the whole conversation
         # but I stared a bit at these ids vs database ids and can't see any way to find the correspondence :(
@@ -176,6 +180,18 @@ def _entitites_from_path(path: Path) -> Iterator[Res[User | _Message]]:
             full_name=conversation_title,
         )
         yield other_user
+
+        # in group chats the title is the group name (or a list of names), so it can't be used to tell who sent the message
+        is_group = len(first.get('participants', [])) > 2
+        group_users: dict[str, User] = {}
+
+        def _group_user(sender_name: str) -> User:
+            # gdpr export only has display names for group participants, so that's the best id we can make up
+            user = group_users.get(sender_name)
+            if user is None:
+                user = User(id=f'{conversation_username}:{sender_name}', username=sender_name, full_name=sender_name)
+                group_users[sender_name] = user
+            return user
 
         def _parse_message(jm: Json) -> _Message:
             content = None
@@ -193,6 +209,9 @@ def _entitites_from_path(path: Path) -> Iterator[Res[User | _Message]]:
                         share['link'] = share_link
                     if (share_text := share.get('share_text')) is not None:
                         share['share_text'] = _decode(share_text)
+                    if share_link is not None and not share_link.isascii():
+                        # sometimes instagram puts the (mojibake encoded) title into 'link' and the url into 'share_text'
+                        share['link'] = _decode(share_link)
 
                 photos = jm.get('photos')
                 videos = jm.get('videos')
@@ -210,7 +229,12 @@ def _entitites_from_path(path: Path) -> Iterator[Res[User | _Message]]:
             timestamp_ms = jm['timestamp_ms']
             sender_name = _decode(jm['sender_name'])
 
-            user_id = other_user.id if sender_name == conversation_title else self_user.id
+            if not is_group:
+                user_id = other_user.id if sender_name == conversation_title else self_user.id
+            elif sender_name == self_user.full_name:
+                user_id = self_user.id
+            else:
+                user_id = _group_user(sender_name).id
             return _Message(
                 created=datetime.fromtimestamp(timestamp_ms / 1000),
                 text=content,
@@ -222,7 +246,11 @@ def _entitites_from_path(path: Path) -> Iterator[Res[User | _Message]]:
             # todo "thread_type": "Regular" ?
             for jm in reversed(j['messages']):  # in json, they are in reverse order for some reason
                 try:
-                    yield _parse_message(jm)
+                    n_users = len(group_users)
+                    message = _parse_message(jm)
+                    if len(group_users) > n_users:
+                        yield from list(group_users.values())[n_users:]
+                    yield message
                 except Exception as e:
                     e.add_note(f'^ while parsing {jm}')
                     yield e
