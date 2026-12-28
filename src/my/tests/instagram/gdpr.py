@@ -38,9 +38,11 @@ def _profile(root: Path) -> None:
     )
 
 
-def _thread(root: Path, dirname: str, *, title: str, participants: list[str], messages: list[dict]) -> None:
+def _thread(
+    root: Path, dirname: str, *, title: str, participants: list[str], messages: list[dict], folder: str = 'inbox'
+) -> None:
     _write(
-        root / 'your_instagram_activity' / 'messages' / 'inbox' / dirname / 'message_1.json',
+        root / 'your_instagram_activity' / 'messages' / folder / dirname / 'message_1.json',
         {'title': title, 'participants': [{'name': p} for p in participants], 'messages': list(reversed(messages))},
     )
 
@@ -122,3 +124,86 @@ def test_share_with_swapped_title(export: Path) -> None:
     )
     [m] = _messages()
     assert 'Альбом «Any Other City»' in m.text
+
+
+def test_title_with_direction_marks(export: Path) -> None:
+    _profile(export)
+    _thread(
+        export,
+        'alex_456',
+        title='\u200eAlex Example\u200e',
+        participants=['Alex Example', 'Owner Name'],
+        messages=[
+            {'sender_name': 'Alex Example', 'timestamp_ms': 1_000, 'content': 'one'},
+            {'sender_name': 'Owner Name', 'timestamp_ms': 2_000, 'content': 'two'},
+        ],
+    )
+    assert [(m.user.username, m.text) for m in _messages()] == [('alex', 'one'), ('owner', 'two')]
+
+
+def test_group_with_two_participants_left(export: Path) -> None:
+    _profile(export)
+    _thread(
+        export,
+        'friends_123',
+        title='Friends',
+        participants=['Alex Example', 'Owner Name'],
+        messages=[
+            {'sender_name': 'Bella Fictional', 'timestamp_ms': 1_000, 'content': 'bye'},
+            {'sender_name': 'Alex Example', 'timestamp_ms': 2_000, 'content': 'oh'},
+            {'sender_name': 'Owner Name', 'timestamp_ms': 3_000, 'content': 'well'},
+        ],
+    )
+    assert [(m.user.username, m.text) for m in _messages()] == [
+        ('Bella Fictional', 'bye'),
+        ('friends', 'oh'),
+        ('owner', 'well'),
+    ]
+
+
+def test_owner_not_among_participants(export: Path) -> None:
+    # e.g. the display name in the profile is different from the one in the chat
+    _profile(export)
+    _thread(
+        export,
+        'alex_456',
+        title='Alex Example',
+        participants=['Alex Example', 'Old Owner Name'],
+        messages=[
+            {'sender_name': 'Alex Example', 'timestamp_ms': 1_000, 'content': 'one'},
+            {'sender_name': 'Old Owner Name', 'timestamp_ms': 2_000, 'content': 'two'},
+        ],
+    )
+    assert [(m.user.username, m.text) for m in _messages()] == [('alex', 'one'), ('owner', 'two')]
+
+
+def test_message_requests(export: Path) -> None:
+    _profile(export)
+    _thread(
+        export,
+        'stranger_321',
+        title='Stranger Example',
+        participants=['Stranger Example', 'Owner Name'],
+        messages=[{'sender_name': 'Stranger Example', 'timestamp_ms': 1_000, 'content': 'hello'}],
+        folder='message_requests',
+    )
+    assert [(m.thread_id, m.user.username, m.text) for m in _messages()] == [('321', 'stranger', 'hello')]
+
+
+def test_voice_message(export: Path) -> None:
+    _profile(export)
+    _thread(
+        export,
+        'alex_456',
+        title='Alex Example',
+        participants=['Alex Example', 'Owner Name'],
+        messages=[
+            {
+                'sender_name': 'Alex Example',
+                'timestamp_ms': 1_000,
+                'audio_files': [{'uri': 'messages/inbox/alex_456/audio/1.mp4', 'creation_timestamp': 1}],
+            },
+        ],
+    )
+    [m] = _messages()
+    assert 'audio/1.mp4' in m.text

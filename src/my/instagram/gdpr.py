@@ -134,7 +134,12 @@ def _entitites_from_path(path: Path) -> Iterator[Res[User | _Message]]:
     yield self_user
 
     # NOTE: Partial exports can legitimately have no messages in their date range, so possible that len(files) == 0
-    files = sorted(path.rglob('messages/inbox/*/message_*.json'))  # sort for more determinism
+    # message_requests are chats that the owner hasn't accepted (yet), they have the same format
+    files = [
+        f
+        for folder in ('inbox', 'message_requests')
+        for f in sorted(path.rglob(f'messages/{folder}/*/message_*.json'))  # sort for more determinism
+    ]
 
     # parts[-2] is the directory name, which contains username/user id
     buckets = bucket(files, key=lambda p: p.parts[-2])
@@ -181,6 +186,7 @@ def _entitites_from_path(path: Path) -> Iterator[Res[User | _Message]]:
         )
         yield other_user
 
+        participants = {_decode(p['name']) for p in first.get('participants', [])}
         # in group chats the title is the group name (or a list of names), so it can't be used to tell who sent the message
         is_group = len(first.get('participants', [])) > 2
         group_users: dict[str, User] = {}
@@ -192,6 +198,21 @@ def _entitites_from_path(path: Path) -> Iterator[Res[User | _Message]]:
                 user = User(id=f'{conversation_username}:{sender_name}', username=sender_name, full_name=sender_name)
                 group_users[sender_name] = user
             return user
+
+        def _sender_id(sender_name: str) -> str:
+            if not is_group:
+                if sender_name == conversation_title:
+                    return other_user.id
+                if self_user.full_name not in participants:
+                    # can't tell which of the participants is the owner, so can only rely on the title
+                    return self_user.id
+            if sender_name == self_user.full_name:
+                return self_user.id
+            if not is_group and sender_name in participants:
+                # the title isn't always exactly the other person's name, e.g. it may be wrapped in invisible U+200E marks
+                return other_user.id
+            # also when there are only two participants: could be a group, and the sender has left it since
+            return _group_user(sender_name).id
 
         def _parse_message(jm: Json) -> _Message:
             content = None
@@ -215,7 +236,8 @@ def _entitites_from_path(path: Path) -> Iterator[Res[User | _Message]]:
 
                 photos = jm.get('photos')
                 videos = jm.get('videos')
-                cc = share or photos or videos
+                audio_files = jm.get('audio_files')  # voice messages
+                cc = share or photos or videos or audio_files
                 if cc is not None:
                     content = str(cc)
 
@@ -229,16 +251,10 @@ def _entitites_from_path(path: Path) -> Iterator[Res[User | _Message]]:
             timestamp_ms = jm['timestamp_ms']
             sender_name = _decode(jm['sender_name'])
 
-            if not is_group:
-                user_id = other_user.id if sender_name == conversation_title else self_user.id
-            elif sender_name == self_user.full_name:
-                user_id = self_user.id
-            else:
-                user_id = _group_user(sender_name).id
             return _Message(
                 created=datetime.fromtimestamp(timestamp_ms / 1000),
                 text=content,
-                user_id=user_id,
+                user_id=_sender_id(sender_name),
                 thread_id=thread_v2_id,
             )
 
