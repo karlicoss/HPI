@@ -14,9 +14,9 @@ from typing import Protocol, assert_never
 
 import kloggy
 from kloggy.progress import progress
+from more_itertools import unique_everseen
 
 from my.core import Paths, Res, datetime_aware, get_files
-from my.core.common import unique_everseen
 from my.core.sqlite import SqliteTool, sqlite_connection
 
 logger = kloggy.get_logger(__name__)
@@ -272,7 +272,7 @@ def _process_db_threads_db2(db: sqlite3.Connection) -> Iterator[Res[Entity]]:
 
 
 def contacts() -> Iterator[Res[Sender]]:
-    for x in unique_everseen(_entities):
+    for x in unique_everseen(_entities()):
         if isinstance(x, (Sender, Exception)):
             yield x
 
@@ -281,7 +281,7 @@ def messages() -> Iterator[Res[Message]]:
     senders: dict[str, Sender] = {}
     msgs: dict[str, Message] = {}
     threads: dict[str, Thread] = {}
-    for x in unique_everseen(_entities):
+    for x in unique_everseen(_entities()):
         if isinstance(x, Exception):
             yield x
             continue

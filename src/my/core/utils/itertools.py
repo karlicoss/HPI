@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, cast
 import more_itertools
 from decorator import decorator
 
+from ..compat import HPIDeprecationWarning, deprecated
 from ..error import warn_at_definition
 
 
@@ -324,9 +325,13 @@ def test_check_if_hashable() -> None:
         check_if_hashable(x7)  # ty: ignore[invalid-argument-type]
 
 
-# NOTE: for historic reasons, this function had to accept Callable that returns iterator
-#        instead of just iterator
-#       TODO maybe deprecated Callable support? not sure
+# It took a function so that a check could read its return annotation and reject unhashable items,
+#   which more_itertools.unique_everseen used to deduplicate in quadratic time.
+# more_itertools 11 raises TypeError for them itself, so there is nothing left for a wrapper to do.
+@deprecated(
+    'use more_itertools.unique_everseen instead; it takes an iterable, so pass fun() rather than fun',
+    category=HPIDeprecationWarning,
+)
 def unique_everseen[UET, UEU](
     fun: Callable[[], Iterable[UET]] | Iterable[UET],
     key: Callable[[UET], UEU] | None = None,
@@ -349,11 +354,20 @@ def test_unique_everseen() -> None:
     def fun_bad() -> list[set[int]]:
         return [{1, 2}, {1, 2}, {1, 3}]
 
-    assert list(unique_everseen(fun_good)) == [123]
+    deprecation = r'use more_itertools\.unique_everseen instead'
 
+    with pytest.warns(HPIDeprecationWarning, match=deprecation) as caught:
+        good = unique_everseen(fun_good)  # type: ignore[deprecated]  # ty: ignore[deprecated]
+    assert list(good) == [123]
+    # the warning points at the caller
+    assert caught.pop(HPIDeprecationWarning).filename == __file__
+
+    with pytest.warns(HPIDeprecationWarning, match=deprecation):
+        bad = unique_everseen(fun_bad)  # type: ignore[deprecated]  # ty: ignore[deprecated]
     with pytest.raises(TypeError, match='unhashable type'):
         # this is coming from more_itertools (during set.add)
-        list(unique_everseen(fun_bad))
+        list(bad)
 
-    good_list = [4, 3, 2, 1, 2, 3, 4]
-    assert list(unique_everseen(good_list)) == [4, 3, 2, 1]
+    with pytest.warns(HPIDeprecationWarning, match=deprecation):
+        from_list = unique_everseen([4, 3, 2, 1, 2, 3, 4])  # type: ignore[deprecated]  # ty: ignore[deprecated]
+    assert list(from_list) == [4, 3, 2, 1]

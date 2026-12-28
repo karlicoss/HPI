@@ -17,9 +17,9 @@ from urllib.parse import quote
 
 import kloggy
 from kloggy.progress import progress
+from more_itertools import unique_everseen
 
 from my.core import Paths, Res, datetime_aware, get_files
-from my.core.common import unique_everseen
 from my.core.sqlite import sqlite_connection
 
 from ._android_protobuf import parse_labeled, parse_list, parse_place
@@ -181,7 +181,7 @@ def saved() -> Iterator[Res[Place]]:
         for path in progress(paths, logger=logger, unit='files'):
             yield from _process_one(path)
 
-    return unique_everseen(it)
+    return unique_everseen(it())
 
 
 # Summary of databases on Android (as of 20240101)

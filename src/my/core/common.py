@@ -55,12 +55,12 @@ def get_valid_filename(s: str) -> str:
     return re.sub(r'(?u)[^-\w.]', '', s)
 
 
-# TODO deprecate and suggest to use one from my.core directly? not sure
-from .utils.itertools import unique_everseen  # noqa: F401
-
 # Legacy exports stay available at runtime but are rejected by type checkers.
 if not TYPE_CHECKING:
     from .compat import HPIDeprecationWarning, deprecated
+
+    # this one is deprecated where it is defined, so calling it through this name warns as well
+    from .utils.itertools import unique_everseen  # noqa: F401
 
     @deprecated('use my.core.make_logger instead', category=HPIDeprecationWarning)
     def LazyLogger(*args, **kwargs):

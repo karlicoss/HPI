@@ -18,10 +18,10 @@ from hpikit.datetime import NaiveDateTime, naive
 from hpikit.json import Json, loads
 from hpikit.paths import Paths, get_files
 from kloggy.progress import progress
+from more_itertools import unique_everseen
 
 from my.core import Res, make_config
 from my.core.cachew import mcachew
-from my.core.common import unique_everseen
 from my.core.sqlite import select, sqlite_connection
 
 from my.config import instagram as user_config  # isort: skip
@@ -230,7 +230,7 @@ def _entities() -> Iterator[Res[User | _Message]]:
 @mcachew(depends_on=inputs)
 def messages() -> Iterator[Res[Message]]:
     id2user: dict[str, User] = {}
-    for x in unique_everseen(_entities):
+    for x in unique_everseen(_entities()):
         if isinstance(x, Exception):
             yield x
             continue

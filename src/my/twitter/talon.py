@@ -12,8 +12,9 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
+from more_itertools import unique_everseen
+
 from my.core import Paths, Res, datetime_aware, get_files
-from my.core.common import unique_everseen
 from my.core.sqlite import sqlite_connection
 
 from .common import TweetId, permalink
@@ -146,7 +147,7 @@ def _parse_tweet(row: sqlite3.Row) -> Tweet:
 
 
 def tweets() -> Iterator[Res[Tweet]]:
-    for x in unique_everseen(_entities):
+    for x in unique_everseen(_entities()):
         if isinstance(x, Exception):
             yield x
         elif isinstance(x, _IsTweet):
@@ -154,7 +155,7 @@ def tweets() -> Iterator[Res[Tweet]]:
 
 
 def likes() -> Iterator[Res[Tweet]]:
-    for x in unique_everseen(_entities):
+    for x in unique_everseen(_entities()):
         if isinstance(x, Exception):
             yield x
         elif isinstance(x, _IsFavorire):
