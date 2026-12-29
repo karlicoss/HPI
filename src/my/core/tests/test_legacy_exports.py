@@ -112,6 +112,25 @@ def test_legacy_pathish_imports() -> None:
     assert all(warning.filename == __file__ for warning in [*core_warnings, *common_warnings])
 
 
+def test_legacy_stdlib_imports() -> None:
+    """The standard-library names `my.core` used to re-export are still the originals, with warnings at the importing code."""
+    import dataclasses
+
+    with pytest.warns(
+        HPIDeprecationWarning, match=r'my\.core\.Path is deprecated; use pathlib\.Path instead'
+    ) as path_warnings:
+        from my.core import Path as CorePath  # type: ignore[attr-defined]  # ty: ignore[missing-module-member]
+
+    with pytest.warns(
+        HPIDeprecationWarning, match=r'my\.core\.dataclass is deprecated; use dataclasses\.dataclass instead'
+    ) as dataclass_warnings:
+        from my.core import dataclass  # type: ignore[attr-defined]  # ty: ignore[missing-module-member]
+
+    assert CorePath is Path
+    assert dataclass is dataclasses.dataclass
+    assert all(warning.filename == __file__ for warning in [*path_warnings, *dataclass_warnings])
+
+
 def test_legacy_mcachew_call() -> None:
     """Using the legacy decorator warns at the caller and still produces a working decorated function."""
     from my.core.common import mcachew  # type: ignore[attr-defined]  # ty: ignore[missing-module-member]
