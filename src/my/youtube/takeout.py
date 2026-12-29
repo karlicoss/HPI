@@ -6,11 +6,10 @@ REQUIRES = ["google-takeout-parser @ git+https://github.com/purarue/google_takeo
 
 from collections.abc import Iterator
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any
+from typing import Any
 from urllib.parse import parse_qs, urlparse
 
 from my.core import Res, Stats, datetime_aware, stat
-from my.core.compat import HPIDeprecationWarning, deprecated
 
 
 def _is_youtube_video_url(url: str) -> bool:
@@ -161,10 +160,3 @@ def _watched() -> Iterator[Res[Watched]]:
 
 def stats() -> Stats:
     return stat(watched)
-
-
-if not TYPE_CHECKING:
-
-    @deprecated("use 'watched' instead", category=HPIDeprecationWarning)
-    def get_watched(*args, **kwargs):
-        return watched(*args, **kwargs)
