@@ -20,11 +20,9 @@ from .utils.itertools import warn_if_empty
 __all__ = [
     '__NOT_HPI_MODULE__',
     'Json',
-    'Path',
     'Paths',
     'Res',
     'Stats',
-    'dataclass',
     'datetime_aware',
     'datetime_naive',
     'get_files',
@@ -61,30 +59,35 @@ if not TYPE_CHECKING:
 
     __all__ += ['LazyLogger', 'PathIsh']
 
-    # PathIsh cannot use @deprecated because it is a union alias.
-    # Resolve it here to warn on access while preserving annotations and isinstance checks.
+    # These names are resolved here, so they warn on access and still return the original objects.
+    # PathIsh cannot use @deprecated because it is a union alias, and this keeps annotations and isinstance checks working.
+    # Path and dataclass were re-exported from the standard library for brevity,
+    #   but they suggested that HPI changes how they behave, so callers should import them directly.
     # Keep this hook under if not TYPE_CHECKING so type checkers still reject legacy imports.
     def __getattr__(name: str) -> object:
-        if name == 'PathIsh':
-            import warnings
+        from dataclasses import dataclass
+        from pathlib import Path
 
-            from .compat import HPIDeprecationWarning
+        legacy = {
+            'PathIsh': (Path | str, 'pathlib.Path | str'),
+            'Path': (Path, 'pathlib.Path'),
+            'dataclass': (dataclass, 'dataclasses.dataclass'),
+        }
+        if name not in legacy:
+            raise AttributeError(f'module {__name__!r} has no attribute {name!r}')
+        value, replacement = legacy[name]
 
-            warnings.warn(
-                'my.core.PathIsh is deprecated; use pathlib.Path | str instead',
-                HPIDeprecationWarning,
-                skip_file_prefixes=(__file__,),
-            )
-            return Path | str
-        raise AttributeError(f'module {__name__!r} has no attribute {name!r}')
+        import warnings
 
+        from .compat import HPIDeprecationWarning
 
-if not TYPE_CHECKING:
-    # we used to keep these here for brevity, but feels like it only adds confusion,
-    #  e.g. suggest that we perhaps somehow modify builtin behaviour or whatever
-    #  so best to prefer explicit behaviour
-    from dataclasses import dataclass
-    from pathlib import Path
+        warnings.warn(
+            f'my.core.{name} is deprecated; use {replacement} instead',
+            HPIDeprecationWarning,
+            skip_file_prefixes=(__file__,),
+        )
+        return value
+
 
 del TYPE_CHECKING
 ##
