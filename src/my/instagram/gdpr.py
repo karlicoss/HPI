@@ -133,7 +133,12 @@ def _entitites_from_path(path: Path) -> Iterator[Res[User | _Message]]:
     yield self_user
 
     # NOTE: Partial exports can legitimately have no messages in their date range, so possible that len(files) == 0
-    files = sorted(path.rglob('messages/inbox/*/message_*.json'))  # sort for more determinism
+    # message_requests are chats that the owner hasn't accepted (yet), they have the same format
+    files = [
+        f
+        for folder in ('inbox', 'message_requests')
+        for f in sorted(path.rglob(f'messages/{folder}/*/message_*.json'))  # sort for more determinism
+    ]
 
     # parts[-2] is the directory name, which contains username/user id
     buckets = bucket(files, key=lambda p: p.parts[-2])
@@ -153,16 +158,20 @@ def _entitites_from_path(path: Path) -> Iterator[Res[User | _Message]]:
 
         # TODO older gdpr exports had 10 alnum characters?? with no relation to server id?
         m = re.fullmatch(r'(.*)_(\d+)', conversation)
-        assert m is not None
+        if m is not None:
+            # NOTE: conversaion_username is kinda frafile
+            #   e.g. if user deletes themselves there is no more username (it becomes "instagramuser")
+            #   if we use older exports we might be able to figure it out though... so think about it?
+            #   it also names grouped ones like instagramuserchrisfoodishblogand25others_einihreoog
+            conversation_username = m.group(1)
 
-        # NOTE: conversaion_username is kinda frafile
-        #   e.g. if user deletes themselves there is no more username (it becomes "instagramuser")
-        #   if we use older exports we might be able to figure it out though... so think about it?
-        #   it also names grouped ones like instagramuserchrisfoodishblogand25others_einihreoog
-        conversation_username = m.group(1)
-
-        # NOTE: same as in android database!
-        thread_v2_id = m.group(2)
+            # NOTE: same as in android database!
+            thread_v2_id = m.group(2)
+        else:
+            # conversations with deleted accounts may have a directory that is just the numeric thread id
+            # (seen in a 2026 export), so there is no username part at all
+            conversation_username = 'instagramuser'
+            thread_v2_id = conversation
 
         # NOTE: I'm not actually sure it's other user's id.., since it corresponds to the whole conversation
         # but I stared a bit at these ids vs database ids and can't see any way to find the correspondence :(
@@ -175,6 +184,34 @@ def _entitites_from_path(path: Path) -> Iterator[Res[User | _Message]]:
             full_name=conversation_title,
         )
         yield other_user
+
+        participants = {_decode(p['name']) for p in first.get('participants', [])}
+        # in group chats the title is the group name (or a list of names), so it can't be used to tell who sent the message
+        is_group = len(first.get('participants', [])) > 2
+        group_users: dict[str, User] = {}
+
+        def _group_user(sender_name: str) -> User:
+            # gdpr export only has display names for group participants, so that's the best id we can make up
+            user = group_users.get(sender_name)
+            if user is None:
+                user = User(id=f'{conversation_username}:{sender_name}', username=sender_name, full_name=sender_name)
+                group_users[sender_name] = user
+            return user
+
+        def _sender_id(sender_name: str) -> str:
+            if not is_group:
+                if sender_name == conversation_title:
+                    return other_user.id
+                if self_user.full_name not in participants:
+                    # can't tell which of the participants is the owner, so can only rely on the title
+                    return self_user.id
+            if sender_name == self_user.full_name:
+                return self_user.id
+            if not is_group and sender_name in participants:
+                # the title isn't always exactly the other person's name, e.g. it may be wrapped in invisible U+200E marks
+                return other_user.id
+            # also when there are only two participants: could be a group, and the sender has left it since
+            return _group_user(sender_name).id
 
         def _parse_message(jm: Json) -> _Message:
             content = None
@@ -192,10 +229,14 @@ def _entitites_from_path(path: Path) -> Iterator[Res[User | _Message]]:
                         share['link'] = share_link
                     if (share_text := share.get('share_text')) is not None:
                         share['share_text'] = _decode(share_text)
+                    if share_link is not None and not share_link.isascii():
+                        # sometimes instagram puts the (mojibake encoded) title into 'link' and the url into 'share_text'
+                        share['link'] = _decode(share_link)
 
                 photos = jm.get('photos')
                 videos = jm.get('videos')
-                cc = share or photos or videos
+                audio_files = jm.get('audio_files')  # voice messages
+                cc = share or photos or videos or audio_files
                 if cc is not None:
                     content = str(cc)
 
@@ -209,11 +250,10 @@ def _entitites_from_path(path: Path) -> Iterator[Res[User | _Message]]:
             timestamp_ms = jm['timestamp_ms']
             sender_name = _decode(jm['sender_name'])
 
-            user_id = other_user.id if sender_name == conversation_title else self_user.id
             return _Message(
                 created=datetime.fromtimestamp(timestamp_ms / 1000),
                 text=content,
-                user_id=user_id,
+                user_id=_sender_id(sender_name),
                 thread_id=thread_v2_id,
             )
 
@@ -221,7 +261,11 @@ def _entitites_from_path(path: Path) -> Iterator[Res[User | _Message]]:
             # todo "thread_type": "Regular" ?
             for jm in reversed(j['messages']):  # in json, they are in reverse order for some reason
                 try:
-                    yield _parse_message(jm)
+                    n_users = len(group_users)
+                    message = _parse_message(jm)
+                    if len(group_users) > n_users:
+                        yield from list(group_users.values())[n_users:]
+                    yield message
                 except Exception as e:
                     e.add_note(f'^ while parsing {jm}')
                     yield e
