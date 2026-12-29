@@ -1,7 +1,10 @@
 import json
 from datetime import UTC, datetime
 
-from my.twitter.archive import Tweet
+import pytest
+
+from my.core.compat import HPIDeprecationWarning
+from my.twitter.archive import Like, Tweet
 
 
 def test_tweet() -> None:
@@ -58,5 +61,11 @@ def test_tweet() -> None:
         t.text
         == 'Finally published the post about Promnesia: https://beepb00p.xyz/promnesia.html\n\nA story of how our browser history is broken and my attempt to fix it!'
     )
-    assert t.tid == '1269253350735982592'
+    assert t.id_str == '1269253350735982592'
+    with pytest.warns(HPIDeprecationWarning, match=r'my\.twitter\.archive\.Tweet\.tid is deprecated'):
+        assert t.tid == t.id_str  # type: ignore[deprecated]  # ty: ignore[deprecated]
+
+    like = Like({'tweetId': '1269253350735982592'}, screen_name='whatever')
+    with pytest.warns(HPIDeprecationWarning, match=r'my\.twitter\.archive\.Like\.tid is deprecated'):
+        assert like.tid == like.id_str  # type: ignore[deprecated]  # ty: ignore[deprecated]
     assert t.entities is not None

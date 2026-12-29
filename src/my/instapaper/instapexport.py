@@ -11,12 +11,12 @@ REQUIRES = [
 from abc import ABC, abstractmethod
 from collections.abc import Iterable, Sequence
 from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 from instapexport import dal
 
 from my.core import Paths, Stats, get_files, stat
-from my.core.compat import HPIDeprecationWarning
+from my.core.compat import HPIDeprecationWarning, deprecated
 from my.core.error import warn_at_definition
 
 
@@ -74,4 +74,13 @@ def is_todo(hl: Highlight) -> bool:
     return note.startswith('todo')
 
 
-get_pages = pages  # todo also deprecate..
+# Legacy exports stay available at runtime but are rejected by type checkers.
+if not TYPE_CHECKING:
+    # HPI discovers providers by their return annotations.
+    # Leave the wrapper unannotated so module queries and stats use pages().
+    @deprecated(
+        'my.instapaper.instapexport.get_pages() is deprecated; use my.instapaper.instapexport.pages() instead',
+        category=HPIDeprecationWarning,
+    )
+    def get_pages():
+        return pages()

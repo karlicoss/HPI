@@ -30,7 +30,7 @@ from my.core import (
     get_files,
     stat,
 )
-from my.core.compat import HPIDeprecationWarning
+from my.core.compat import HPIDeprecationWarning, deprecated
 from my.core.error import warn_at_definition
 from my.core.serialize import dumps as json_dumps
 
@@ -145,8 +145,11 @@ class Tweet:
     def __repr__(self) -> str:
         return repr(self.raw)
 
-    # TODO deprecate tid?
     @property
+    @deprecated(
+        'my.twitter.archive.Tweet.tid is deprecated; use my.twitter.archive.Tweet.id_str instead',
+        category=HPIDeprecationWarning,
+    )
     def tid(self) -> TweetId:
         return self.id_str
 
@@ -179,8 +182,11 @@ class Like:
         res = html.unescape(res)
         return res
 
-    # TODO deprecate?
     @property
+    @deprecated(
+        'my.twitter.archive.Like.tid is deprecated; use my.twitter.archive.Like.id_str instead',
+        category=HPIDeprecationWarning,
+    )
     def tid(self) -> TweetId:
         return self.id_str
 
