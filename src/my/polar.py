@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, NamedTuple, cast
 import kloggy
 
 from my.core import Json, Res, datetime_aware, get_files
+from my.core.compat import HPIDeprecationWarning, deprecated
 from my.core.konsume import Wdict, Zoomable, wrap
 
 logger = kloggy.get_logger(__name__)
@@ -84,8 +85,10 @@ class Book(NamedTuple):
     tags: Sequence[str]
 
     @property
+    @deprecated(
+        'my.polar.Book.filename is deprecated; use str(my.polar.Book.path) instead', category=HPIDeprecationWarning
+    )
     def filename(self) -> str:
-        # TODO deprecate
         return str(self.path)
 
 
@@ -234,7 +237,6 @@ def iter_entries() -> Iterable[Res[Book]]:
 
 
 if not TYPE_CHECKING:
-    from my.core.compat import HPIDeprecationWarning, deprecated
     from my.core.error import sort_res_by
 
     # Orger 0.6.20261029 evaluates polar.Result in a function annotation on Python 3.12 and 3.13.
